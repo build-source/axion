@@ -1,0 +1,32 @@
+name: Relatar um problema
+description: Informe um erro na linguagem ou nos materiais públicos.
+body:
+  - type: markdown
+    attributes:
+      value: "Para vulnerabilidades, consulte SECURITY.md e evite divulgar detalhes em público."
+  - type: input
+    id: version
+    attributes:
+      label: Versão do AXION
+      description: "Informe a saída de axion --version."
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Sistema operacional e arquitetura
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Como reproduzir
+      description: "Inclua o comando e um exemplo .ax mínimo. Remova segredos dos logs."
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Resultado esperado e observado
+    validations:
+      required: true
