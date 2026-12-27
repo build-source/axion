@@ -34,4 +34,18 @@ axion test tests/axion_app
 - [Skill para IA](skills/axion-language/) e [guia MCP](docs/AXION_MCP_GUIDE.md)
 - [Projetos e editor](docs/AXION_PROJECTS.md)
 
-A implementação do compilador é mantida separadamente. Contribuições são recebidas por pull request e passam pela revisão do proprietário.
+## Como contribuir
+
+Relate problemas e proponha recursos nas [issues](https://github.com/build-source/axion/issues). Para alterações em documentação, exemplos e outros materiais públicos, envie um pull request. Consulte o [guia de contribuição](CONTRIBUTING.md) para conhecer o processo de revisão e a forma de propor mudanças no compilador.
+
+## Apoie o AXION ☕
+
+Se o AXION ajudou você e quiser apoiar o desenvolvimento da linguagem, envie uma contribuição voluntária pelo Pix. Qualquer valor é bem-vindo. Obrigado pelo apoio!
+
+[Apoiar pelo Nubank](https://nubank.com.br/cobrar/5w6zr/6b3130bd-aed9-43d2-9000-539f5e5eeb20)
+
+Ou copie a chave Pix (aleatória)
+
+```text
+4615319d-c7e4-4d3d-a35a-adaff6cdb2f2
+```

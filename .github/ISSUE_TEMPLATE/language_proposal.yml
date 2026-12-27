@@ -1,0 +1,24 @@
+name: Propor uma melhoria
+description: Discuta uma funcionalidade ou mudança na linguagem AXION.
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problema ou necessidade
+      description: "Explique o caso de uso e o impacto."
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Comportamento proposto
+      description: "Inclua um exemplo em AXION quando possível."
+    validations:
+      required: true
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: Compatibilidade e alternativas
+      description: "Considere programas existentes, casos de borda e alternativas."
+    validations:
+      required: true
