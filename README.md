@@ -4,7 +4,26 @@ AXION é uma linguagem de programação com sintaxe canônica, tipos, efeitos e 
 
 ## Instalação
 
-Baixe o pacote da versão desejada em [Releases](https://github.com/build-source/axion/releases). Verifique o SHA-256, extraia o pacote e execute `./install.sh`. O pacote Linux x86-64 inclui a CLI, MCP, LSP e o gerenciador de pacotes. Z3 é necessário para verificação formal.
+Os instaladores baixam o pacote oficial e verificam seu SHA-256. Os pacotes incluem CLI, MCP, LSP, gerenciador de pacotes e skill. Z3 é necessário para verificação formal.
+
+**Linux x86-64**
+
+~~~bash
+curl -fsSL https://raw.githubusercontent.com/build-source/axion/main/install.sh -o axion-install.sh
+bash axion-install.sh
+export PATH="$HOME/.local/bin:$PATH"
+axion --version
+~~~
+
+**Windows x86-64, PowerShell**
+
+~~~powershell
+Invoke-WebRequest -UseBasicParsing -Uri https://raw.githubusercontent.com/build-source/axion/main/install.ps1 -OutFile axion-install.ps1
+.\axion-install.ps1
+axion --version
+~~~
+
+O pacote Windows requer uma release que inclua o arquivo correspondente. Consulte [Releases](https://github.com/build-source/axion/releases) e o [guia de instalação](docs/INSTALLATION.md) para versões específicas, caminhos e requisitos. Examine os scripts antes de executá-los.
 
 ## Primeiro programa
 
