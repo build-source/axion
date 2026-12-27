@@ -42,7 +42,9 @@ Relate problemas e proponha recursos nas [issues](https://github.com/build-sourc
 
 Se o AXION ajudou você e quiser apoiar o desenvolvimento da linguagem, envie uma contribuição voluntária pelo Pix. Qualquer valor é bem-vindo. Obrigado pelo apoio!
 
-Chave Pix (aleatória)
+[Apoiar pelo Nubank](https://nubank.com.br/cobrar/5w6zr/6b3130bd-aed9-43d2-9000-539f5e5eeb20)
+
+Ou copie a chave Pix (aleatória)
 
 ```text
 4615319d-c7e4-4d3d-a35a-adaff6cdb2f2
