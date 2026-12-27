@@ -1,4 +1,4 @@
-; Exemplo de conversão tipada e compacta com diagnósticos JSON.
+; Typed and compact conversion example with JSON diagnostics.
 (fn roundtrip (params) (eff (pure)) (ret (result u64 json))
   (body
     (let schema json (json_parse "{\"name\":\"Evento\",\"version\":1,\"fields\":[{\"name\":\"id\",\"type\":\"u64\"},{\"name\":\"nome\",\"type\":\"str\"},{\"name\":\"ativo\",\"type\":\"bool\"},{\"name\":\"local\",\"type\":\"str\",\"optional\":true}]}"))

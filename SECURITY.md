@@ -1,31 +1,17 @@
-# Segurança
+# Security
 
-AXION 0.2 é experimental. Execute código não confiável em um processo isolado
-com limites de CPU, memória e tempo. A ABI C exige ponteiros válidos fornecidos
-pelo chamador. Checagens de alinhamento e limites não validam o mapeamento de
-memória do processo.
+[Português (Brasil)](SECURITY.pt-BR.md)
 
-Para relatar uma vulnerabilidade, use o canal privado de segurança do
-repositório, se habilitado. Caso esteja indisponível, procure os mantenedores
-por um canal privado já estabelecido. Evite publicar entradas exploráveis em
-issues públicas.
+AXION 0.2 is experimental. Run untrusted code in an isolated process with CPU, memory, and time limits. The C ABI requires valid pointers from the caller. Alignment and bounds checks do not validate the process's memory mappings.
 
-Inclua a versão, plataforma, comando de reprodução e impacto observado.
-Preserve os dados sensíveis e compartilhe reproduções mínimas.
+To report a vulnerability, use the repository's private security reporting channel when enabled. If it is unavailable, contact the maintainers through an established private channel. Avoid posting exploitable inputs in public issues.
 
-## Revisão local de chamadas mutáveis
+Include the version, platform, reproduction command, and observed impact. Protect sensitive data and share minimal reproductions.
 
-Foi revisado o caminho de checagem de tipos, passagem de ponteiros, validação
-de intervalos da ABI e verificação de pré-condições. Chamadas com parâmetros
-exclusivos são rejeitadas em contratos, limites de laços e termos de redução.
-Isso evita que uma observação altere a memória durante sua avaliação.
+## Local review of mutable calls
 
-Os testes cobrem empréstimos conflitantes, dimensões incompatíveis,
-pré-condições falsas e sobreposição de intervalos em uma chamada C. O teste
-de sobreposição confere que o resultado e a memória permanecem intactos
-quando a entrada é rejeitada. Falhas durante a execução podem deixar escritas
-anteriores visíveis.
+The type-checking path, pointer passing, ABI range validation, and precondition checks were reviewed. Calls with exclusive parameters are rejected in contracts, loop bounds, and reduction terms. This prevents an observation from changing memory during its evaluation.
 
-Esta revisão local não substitui uma auditoria independente. A validade dos
-endereços fornecidos pela ABI e a segurança do código gerado permanecem
-pontos de revisão externa.
+Tests cover conflicting borrows, incompatible dimensions, false preconditions, and overlapping ranges in a C call. The overlap test checks that the result and memory remain intact when the input is rejected. Failures during execution can leave earlier writes visible.
+
+This local review does not replace an independent audit. The validity of addresses supplied by the ABI and the safety of generated code remain areas for external review.

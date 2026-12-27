@@ -1,21 +1,23 @@
-# AXION v0.3.0 — Notas da Release
+# AXION v0.3.0 — Release Notes
 
-AXION v0.3.0 transforma a linguagem em uma plataforma **standalone completa 100% em `.ax`**, mantendo o núcleo numérico de alto desempenho (Cranelift AVX/FMA, reduções determinísticas e verificação formal Z3).
+[Português (Brasil)](RELEASE_NOTES_0_3_0.pt-BR.md)
 
-Pacote para Linux x86-64 GNU (glibc 2.35 ou posterior). Inclui a CLI `axion`, o servidor MCP `axion-mcp`, o gerenciador `axion-pkg`, o servidor `axion-lsp`, skill `axion-language`, exemplos e documentação.
+AXION v0.3.0 transforms the language into a **standalone complete 100% in `.ax`**, maintaining the high-performance numeric core (Cranelift AVX/FMA, deterministic reductions and formal verification Z3).
 
-## Novidades da v0.3.0
-- **Tipos e builtins de aplicação:** `str`, `json`, `(list T)` e `(map T)` com builtins puros completos (`str_*`, `json_*`, `list_*`, `map_*`).
-- **Controle de fluxo e módulos:** `(if cond (then ...) (else ...)?)`, `(while cond (inv ...)? ...)`, `(do expr)`, variável curinga repetível `(let _ void expr)` e `(import "...")`.
-- **Aritmética e comparação estendidas:** divisão inteira `idiv`, desigualdade `ne`, igualdade `eq` e `select` para numéricos, `bool`, `str` e `json`.
-- **Subtipagem algébrica de efeitos:** funções `(eff (io))` podem chamar funções `(eff (pure))` ou `(eff (io))`; chamadas inversas continuam rejeitadas com `E2001`.
-- **I/O standalone (`(eff (io))`):** console (`print`, `println`, `read_line`), processo (`env_get`, `args_len`, `args_get`, `time_now_ms`), sistema de arquivos (`fs_*`), banco JSON persistente (`db_*`) e servidor HTTP/1.1 embutido (`http_new`, `http_route`, `http_listen`, `http_dispatch`).
-- **Novos diagnósticos:** `E0005` (string não terminada), `E0006` (escape inválido), `E1014` (string esperada) e `E6002` (erro na resolução de imports).
-- **MCP e Skills atualizados:** `axion-mcp` e `axion-language` agora instruem agentes a gerar 100% arquivos `.ax` sem pontes host.
+Linux x86-64 GNU Package (glibc 2.35 or later). Includes the CLI `axion`, the MCP server `axion-mcp`, the manager `axion-pkg`, the server `axion-lsp`, skill `axion-language`, examples and documentation.
 
-## Instalação
+## New features in v0.3.0
+- **Application types and builtins:** `str`, `json`, `(list T)` and `(map T)` with complete pure builtins (`str_*`, `json_*`, `list_*`, `map_*`).
+- **Flow control and modules:** `(if cond (then ...) (else ...)?)`, `(while cond (inv ...)? ...)`, `(do expr)`, repeatable wildcard variable `(let _ void expr)` and `(import "...")`.
+- **Extended arithmetic and comparison:** integer division `idiv`, inequality `ne`, equality `eq` and `select` for numeric, `bool`, `str` and `json`.
+- **Algebraic subtyping of effects:** functions `(eff (io))` can call functions `(eff (pure))` or `(eff (io))`; inverse calls continue to be rejected with `E2001`.
+- **Standalone I/O (`(eff (io))`):** console (`print`, `println`, `read_line`), process (`env_get`, `args_len`, `args_get`, `time_now_ms`), file system (`fs_*`), persistent JSON database (`db_*`) and embedded HTTP/1.1 server (`http_new`, `http_route`, `http_listen`, `http_dispatch`).
+- **New diagnostics:** `E0005` (unfinished string), `E0006` (invalid escape), `E1014` (expected string) and `E6002` (error in import resolution).
+- **Updated MCP and Skills:** `axion-mcp` and `axion-language` now instruct agents to generate 100% `.ax` files without host bridges.
 
-Baixe o arquivo `.tar.gz` e seu `.sha256` desta release. Na pasta dos downloads:
+## Installation
+
+Download the file `.tar.gz` and its `.sha256` from this release. In the downloads folder:
 
 ```bash
 sha256sum -c axion-*.tar.gz.sha256
@@ -25,7 +27,7 @@ cd axion-0.3.0-x86_64-unknown-linux-gnu
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
-Para usar Z3 na verificação formal, instale `z3` pelo gerenciador de pacotes da distribuição.
+To use Z3 for formal verification, install `z3` via the package manager of the distribution.
 
 ## Quickstart
 
@@ -37,6 +39,6 @@ axion run app.ax
 axion run "$HOME/.local/share/axion/0.3.0/examples/scalar_native.ax" recurrence 10 42
 ```
 
-## Programar com IA
+## Program with AI
 
-O `install.sh` instala a skill `axion-language` em Codex, Gemini/Antigravity e, quando presentes, Claude Code e Cursor. Configure o cliente de IA para iniciar `axion-mcp` via stdio usando o caminho absoluto retornado por `command -v axion-mcp`. Consulte `docs/AXION_MCP_GUIDE.md` para detalhes.
+The `install.sh` installs the skill `axion-language` in Codex, Gemini/Antigravity and, when present, Claude Code and Cursor. Configure the AI client to start `axion-mcp` via stdio using the absolute path returned by `command -v axion-mcp`. See `docs/AXION_MCP_GUIDE.md` for details.

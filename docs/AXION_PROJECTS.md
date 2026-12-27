@@ -1,8 +1,10 @@
-# Projetos, pacotes e editor
+# Projects, packages and editor
 
-## Pacotes locais
+[Português (Brasil)](AXION_PROJECTS.pt-BR.md)
 
-Cada pacote contém um `axion.json` com nome, versão SemVer exata e arquivos fonte exportados. Dependências apontam para diretórios locais e especificam a versão exata.
+## Local packages
+
+Each package contains a `axion.json` with name, exact SemVer version and exported source files. Dependencies point to local directories and specify exact versions.
 
 ```json
 {
@@ -21,14 +23,14 @@ axion-pkg check caminho/do/projeto
 axion-pkg bundle caminho/do/projeto > bundle.ax
 ```
 
-O comando `bundle` emite os fontes validados em ordem de dependência para uso com a CLI AXION.
+The command `bundle` emits validated sources in dependency order for use with the CLI AXION.
 
-O arquivo `axion.lock` registra versões e hashes BLAKE3 dos manifestos e fontes. Versione-o junto ao projeto. `check` rejeita alterações no conteúdo, versões divergentes, ciclos e nomes de funções duplicados. A resolução carrega fontes em ordem de dependência em um namespace compartilhado. Após gerar o bundle, a CLI pode compilar e executar chamadas escalares puras por nome. O gerenciador ainda não consulta registries remotos e não instala pacotes pela rede.
+The file `axion.lock` records versions and BLAKE3 hashes of manifests and sources. Version it along with the project. `check` rejects changes in content, divergent versions, cycles and duplicate function names. The resolver loads sources in dependency order into a shared namespace. After generating the bundle, the CLI can compile and execute pure scalar functions by name. The manager still does not consult remote registries and does not install packages over the network.
 
-A biblioteca inicial está em `stdlib/` e fornece funções escalares de matemática. Execute `axion-pkg check stdlib` para validar o lock e os fontes.
+The initial library is in `stdlib/` and provides scalar math functions. Execute `axion-pkg check stdlib` to validate the lock and sources.
 
 ## VS Code
 
-O pacote oficial inclui `axion-lsp`. Na pasta `editors/vscode`, execute `npm install` e abra-a no VS Code para iniciar uma sessão de desenvolvimento da extensão. A configuração `axion.serverPath` aceita o caminho absoluto do executável quando ele não estiver no PATH.
+The official package includes `axion-lsp`. In the folder `editors/vscode`, execute `npm install` and open it in VS Code to start an extension development session. The configuration `axion.serverPath` accepts the absolute path of the executable when it is not in the PATH.
 
-O servidor fornece diagnósticos de sintaxe e tipos, autocompletar de palavras-chave e nomes de funções, e informações de assinatura ao passar sobre nomes de funções no mesmo arquivo. Usa sincronização integral de documentos sobre stdio. A navegação entre arquivos e a renomeação não estão disponíveis.
+The server provides syntax and type diagnostics, keyword and function name autocompletion, and signature information when passing over function names in the same file. It uses full document synchronization over stdio. Navigation between files and renaming are not available.

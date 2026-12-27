@@ -1,30 +1,32 @@
-# Aplicações HTTP e CRUD 100% em AXION (v0.3)
+# HTTP Applications and CRUD 100% in AXION (v0.3)
 
-AXION v0.3 possui **servidor HTTP/1.1 embutido, JSON nativo, strings nativas, banco JSON persistente e controle de fluxo (`if`, `while`, `do`)**.
+[Português (Brasil)](http-crud.pt-BR.md)
 
-Ao receber um pedido para criar uma API ou CRUD HTTP em AXION:
-- Escreva **100% da aplicação em arquivos `.ax`**.
-- **NÃO** crie arquivos host, pontes ou wrappers em Python, JavaScript, TypeScript, Go ou Rust.
-- Use `axion_check` (MCP) ou `axion check` para validar todos os módulos, `axion_verify` (Z3) para provar regras de domínio puras, `axion test` para testar os endpoints via `http_dispatch` e `axion run main.ax` para subir o servidor HTTP/1.1 real.
+AXION v0.3 has **built-in HTTP/1.1 server, native JSON, native strings, persistent JSON database and flow control (`if`, `while`, `do`)**.
 
-## Contrato dos Handlers HTTP
+When receiving a request to create an HTTP API or CRUD in AXION:
+- Write **100% of the application in `.ax` files**.
+- **DO NOT** create host files, bridges or wrappers in Python, JavaScript, TypeScript, Go or Rust.
+- Use `axion_check` (MCP) or `axion check` to validate all modules, `axion_verify` (Z3) to prove pure domain rules, `axion test` to test the endpoints via `http_dispatch` and `axion run main.ax` to deploy the real HTTP/1.1 server.
 
-Toda função registrada com `(http_route router method pattern "handler")` deve:
-1. Ter assinatura `(params (req json))` e retorno `(ret json)`.
-2. Estar declarada no mesmo módulo (ou importada via `(import "...")` quando compilada pela CLI).
-3. Ter todos os seus efeitos não-`pure` declarados na função que chama `http_route`.
+## HTTP Handler Contracts
 
-O objeto `req` (`json`) contém os campos de requisição (`method`, `path`, `body`, `params`, `query`, `headers`). Use os builders puros `http_json(status, body)`, `http_text(status, body)` e `http_status(status)` para construir a resposta JSON padronizada.
+Every function registered with `(http_route router method pattern "handler")` must:
+1. Have the signature `(params (req json))` and return `(ret json)`.
+2. Be declared in the same module (or imported via `(import "...")` when compiled by the CLI).
+3. Have all its non-`pure` effects declared in the function that calls `http_route`.
 
-## Exemplo Completo: CRUD de Eventos com 5 Endpoints (100% `.ax`)
+The object `req` (`json`) contains the request fields (`method`, `path`, `body`, `params`, `query`, `headers`). Use the pure builders `http_json(status, body)`, `http_text(status, body)` and `http_status(status)` to build the standardized JSON response.
 
-| Método e rota | Handler | Responsabilidade |
+## Complete Example: Event CRUD with 5 Endpoints (100% `.ax`)
+
+| Method and route | Handler | Responsibility |
 | --- | --- | --- |
-| `POST /events` | `create_event` | Valida JSON e horário (`start < end`), grava no DB e retorna `201` |
-| `GET /events` | `list_events` | Lista todos os eventos persistidos e retorna `200` |
-| `GET /events/{id}` | `get_event` | Busca um evento por `id` (`200` ou `404`) |
-| `PUT /events/{id}` | `update_event` | Valida e atualiza evento existente (`200`, `400` ou `404`) |
-| `DELETE /events/{id}` | `delete_event` | Remove evento existente (`200` ou `404`) |
+| `POST /events` | `create_event` | Validate JSON and time (`start < end`), save to DB and return `201` |
+| `GET /events` | `list_events` | List all persisted events and return `200` |
+| `GET /events/{id}` | `get_event` | Search an event by `id` (`200` or `404`) |
+| `PUT /events/{id}` | `update_event` | Validate and update existing event (`200`, `400` or `404`) |
+| `DELETE /events/{id}` | `delete_event` | Remove existing event (`200` or `404`) |
 
 ```lisp
 (fn event_time_valid
@@ -161,9 +163,9 @@ O objeto `req` (`json`) contém os campos de requisição (`method`, `path`, `bo
     (do (http_listen r addr))))
 ```
 
-## Testes de Integração em Memória com `http_dispatch`
+## Integration Tests in Memory with `http_dispatch`
 
-`http_dispatch` permite testar toda a lógica de roteamento, validação, persistência e status HTTP diretamente em um teste `test_*` em `.ax`, sem precisar abrir sockets TCP.
+`http_dispatch` allows testing the entire routing, validation, persistence and HTTP status logic directly in a test `test_*` in `.ax`, without needing to open TCP sockets.
 
 ```lisp
 (fn ping
@@ -187,9 +189,9 @@ O objeto `req` (`json`) contém os campos de requisição (`method`, `path`, `bo
     (return (eq status 200))))
 ```
 
-## Boas Práticas
+## Best Practices
 
-- **Separe regras puras:** mantenha invariantes como `event_time_valid` com `(eff (pure))` para permitir verificação formal Z3 (`axion_verify` / `axion verify`).
-- **Valide antes de gravar:** cheque `json_valid`, campos obrigatórios e regras de domínio antes de chamar `db_insert` ou `db_update`.
-- **Use códigos HTTP corretos:** `201` para criação, `200` para consulta/atualização/exclusão, `400` para JSON ou dados inválidos, `404` quando `db_has` retornar `false`.
-- **Configure via ambiente:** use `env_get` para endereço (`AXION_ADDR`) e caminho do arquivo de banco (`AXION_DB_PATH`).
+- **Separate pure rules:** keep invariants as `event_time_valid` with `(eff (pure))` to allow formal verification with Z3 (`axion_verify` / `axion verify`).
+- **Validate before saving:** check `json_valid`, required fields and domain rules before calling `db_insert` or `db_update`.
+- **Use correct HTTP codes:** `201` for creation, `200` for query/update/deletion, `400` for invalid JSON or data, `404` when `db_has` returns `false`.
+- **Configure via environment:** use `env_get` for address (`AXION_ADDR`) and file path of the database (`AXION_DB_PATH`).

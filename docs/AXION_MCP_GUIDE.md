@@ -1,23 +1,25 @@
-# Guia do Servidor MCP da Linguagem AXION (`axion-mcp`)
+# AXION MCP Server Guide (`axion-mcp`)
 
-O `axion-mcp` expõe o compilador AXION v0.4 via **Model Context Protocol (JSON-RPC 2.0 sobre stdio)** para que agentes de IA consultem a especificação e validem aplicações completas em `.ax` antes mesmo de salvar ou commitar.
+[Português (Brasil)](AXION_MCP_GUIDE.pt-BR.md)
 
-## Tools Disponíveis
-1. `axion_parse` — Recebe `code` (string) e retorna AST JSON + hashes BLAKE3 ou diagnóstico estruturado.
-2. `axion_check` — Executa parse **e** verificação estática (`axion-typeck`: escopos, permissões fracionárias, alinhamento, efeitos, subtipagem algébrica e rotas `http_route`).
-3. `axion_verify` — Recebe `code` e `logic` opcional (`QF_BV` ou `QF_LIA`), executa a verificação SMT e retorna diagnósticos e contraexemplos. Requer `z3` no `PATH`.
-4. `axion_spec` — Retorna a gramática EBNF LL(1) v0.4 e os builtins oficiais para guiar a geração de código.
+The `axion-mcp` exposes the AXION v0.4 compiler via **Model Context Protocol (JSON-RPC 2.0 over stdio)** so that AI agents can consult the specification and validate complete applications in `.ax` before saving or committing.
 
-O resultado também contém `development_guidance`, `language_guide`, `architecture_guide` e `http_crud_guide`. Para obter a especificação completa, chame `axion_spec` com `{"include_spec": true}`. Os testes do MCP conferem se a cópia incluída na skill corresponde a `docs/AXION_SPEC.md` e se **todos** os exemplos ```` ```lisp ```` dos guias passam em `parse_module` e `check_module`.
+## Available Tools
+1. `axion_parse` — Receives `code` (string) and returns AST JSON + BLAKE3 hashes or structured diagnostics.
+2. `axion_check` — Executes parsing **and** static verification (`axion-typeck`: scopes, fractional permissions, alignment, effects, algebraic subtyping and `http_route` routes).
+3. `axion_verify` — Receives `code` and optional `logic` (`QF_BV` or `QF_LIA`), executes SMT verification and returns diagnostics and counterexamples. Requires `z3` in `PATH`.
+4. `axion_spec` — Returns the EBNF LL(1) grammar v0.4 and the official builtins to guide code generation.
 
-## Mensagens
-Cada linha da entrada é uma mensagem JSON-RPC. Uma linha que não é JSON válido recebe o erro `-32700`, e uma que não é um objeto recebe `-32600`, ambos com `id` nulo. O servidor continua atendendo as mensagens seguintes. O texto das respostas é JSON sem indentação.
+The result also contains `development_guidance`, `language_guide`, `architecture_guide` and `http_crud_guide`. To get the full specification, call `axion_spec` with `{"include_spec": true}`. The MCP tests check that the skill contains the same specification as `docs/AXION_SPEC.md` and that all Lisp code blocks in the guides pass `parse_module` and `check_module`.
 
-## Instalação
+## Messages
+Each line of the input is a JSON-RPC message. A line that is not valid JSON receives the error `-32700`, and a line that is not an object receives `-32600`, both with `id` null. The server continues to accept the following messages. The text of the responses is JSON without indentation.
 
-Instale o pacote oficial da release e confirme que `axion-mcp` está no PATH.
+## Installation
 
-## Configuração no Gemini CLI / Antigravity (`~/.gemini/settings.json` ou `.gemini/settings.json`)
+Install the official release package and confirm that `axion-mcp` is in the PATH.
+
+## Configuration in Gemini CLI / Antigravity (`~/.gemini/settings.json` or `.gemini/settings.json`)
 ```json
 {
   "mcpServers": {
@@ -29,25 +31,25 @@ Instale o pacote oficial da release e confirme que `axion-mcp` está no PATH.
 }
 ```
 
-## Configuração no Codex
+## Configuration in Codex
 
-Após instalar o pacote, registre o executável no terminal.
+After installing the package, register the executable in the terminal.
 
 ```bash
 codex mcp add axion -- "$HOME/.local/bin/axion-mcp"
 codex mcp list
 ```
 
-Também é possível adicionar ao `~/.codex/config.toml` uma seção com o caminho absoluto do executável.
+It is also possible to add a section with the absolute path of the executable to `~/.codex/config.toml`.
 
 ```toml
 [mcp_servers.axion]
 command = "/home/usuario/.local/bin/axion-mcp"
 ```
 
-## Configuração no Cursor
+## Configuration in the Cursor
 
-Em `.cursor/mcp.json`, substitua o caminho pelo resultado de `command -v axion-mcp`.
+In `.cursor/mcp.json`, replace the path with the result of `command -v axion-mcp`.
 
 ```json
 {
@@ -60,9 +62,9 @@ Em `.cursor/mcp.json`, substitua o caminho pelo resultado de `command -v axion-m
 }
 ```
 
-## Configuração no VS Code
+## Configuration in VS Code
 
-Em `.vscode/mcp.json`, use o caminho absoluto do executável.
+In `.vscode/mcp.json`, use the absolute path of the executable.
 
 ```json
 {
@@ -76,27 +78,27 @@ Em `.vscode/mcp.json`, use o caminho absoluto do executável.
 }
 ```
 
-## Primeiro programa com IA
+## First AI Program
 
-1. Instale a release e configure o servidor no cliente de IA.
-2. Instale Z3 e garanta que `z3` esteja no `PATH` do cliente para usar `axion_verify`.
-3. Reinicie ou recarregue o cliente e confira se as quatro ferramentas AXION aparecem.
-4. Peça à IA para criar uma aplicação `.ax`, consultar `axion_spec`, executar `axion_check` e, para regras puras, `axion_verify`.
-5. Execute diretamente com `axion run main.ax` e teste com `axion test`.
+1. Install the release and configure the server on the AI client.
+2. Install Z3 and ensure that `z3` is in the `PATH` of the client to use `axion_verify`.
+3. Restart or reload the client and check if the four AXION tools appear.
+4. Ask the AI to create an application `.ax`, consult `axion_spec`, execute `axion_check`, and for pure rules, `axion_verify`.
+5. Execute directly with `axion run main.ax` and test with `axion test`.
 
-Exemplo de pedido:
+Example of request:
 
-> Use AXION para criar um CRUD HTTP de eventos com cinco endpoints e banco JSON persistente. Escreva 100% em arquivos `.ax`, consulte `axion_spec`, valide com `axion_check`, verifique as regras puras com `axion_verify` e mostre como rodar com `axion run`.
+> Use AXION to create a CRUD HTTP for events with five endpoints and a persistent JSON database. Write 100% in files `.ax`, consult `axion_spec`, validate with `axion_check`, check the pure rules with `axion_verify`, and show how to run with `axion run`.
 
 ## Skill `axion-language`
 
-O pacote Linux inclui a skill `axion-language`. O `install.sh` instala a skill automaticamente em:
+The Linux package includes the skill `axion-language`. The skill `install.sh` installs automatically in:
 - Codex: `${CODEX_HOME:-$HOME/.codex}/skills/axion-language`
 - Gemini / Antigravity: `$HOME/.gemini/skills/axion-language`
-- Claude Code (quando `$HOME/.claude` existe): `$HOME/.claude/skills/axion-language`
-- Cursor (quando `$HOME/.cursor` existe): `$HOME/.cursor/skills/axion-language`
+- Claude Code (when `$HOME/.claude` exists): `$HOME/.claude/skills/axion-language`
+- Cursor (when `$HOME/.cursor` exists): `$HOME/.cursor/skills/axion-language`
 
-A skill deixa explícito que AXION v0.4 é uma linguagem standalone completa e proíbe criar pontes host em Python/JS/TS/Go/Rust quando o pedido for uma aplicação ou CRUD HTTP em AXION.
+The skill explicitly states that AXION v0.4 is a complete standalone language and prohibits creating host bridges in Python/JS/TS/Go/Rust when the request is an application or HTTP CRUD in AXION.
 
 ```bash
 axion --version

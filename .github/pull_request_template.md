@@ -1,14 +1,14 @@
-## Alteração
+## Change
 
-Descreva a mudança e vincule a issue relacionada, se houver.
+Describe the change and link the related issue, if any.
 
-## Validação
+## Validation
 
-Informe os comandos executados e seus resultados.
+List the commands run and their results.
 
-- [ ] Validei os arquivos AXION aplicáveis.
-- [ ] Documentei impactos de compatibilidade, se houver.
+- [ ] I validated the relevant AXION files.
+- [ ] I documented any compatibility impacts.
 
-## Compatibilidade
+## Compatibility
 
-Descreva efeitos sobre programas existentes ou indique que não se aplica.
+Describe the effects on existing programs or indicate that this does not apply.

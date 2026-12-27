@@ -1,41 +1,43 @@
 ---
 name: axion-language
-description: Desenvolve, organiza, revisa e testa programas e aplicações completas em AXION v0.4 (CLIs, APIs HTTP CRUD, banco JSON persistente, kernels numéricos e regras verificáveis com Z3). Use também em pedidos de funcionalidades sem menção a .ax quando o contexto já for AXION.
+description: Develop, organize, review, and test complete AXION v0.4 programs and applications, including CLIs, HTTP CRUD APIs, persistent JSON databases, numerical kernels, and Z3-verifiable rules. Use when the context already identifies AXION, even if the request does not mention .ax.
 ---
 
-# Desenvolvimento AXION (v0.4)
+[Português (Brasil)](SKILL.pt-BR.md)
 
-**AXION v0.4 é uma linguagem de programação standalone completa.** Ela possui strings nativas (`str`), JSON nativo (`json`), coleções tipadas (`(list T)`, `(map T)`), controle de fluxo (`if`, `while`, `do`), módulos via `import`, banco JSON persistente (`db_*`), I/O de arquivos e console (`fs_*`, `print`, `println`, `env_get`, `args_*`) e servidor HTTP/1.1 embutido (`http_new`, `http_route`, `http_listen`, `http_dispatch`), além de kernels numéricos de alto desempenho com SIMD e verificação formal SMT (Z3).
+# AXION Development (v0.4)
 
-Em um projeto ou conversa AXION, implemente **100% da aplicação em arquivos `.ax`**. O usuário não precisa pedir a extensão `.ax`. Axios é uma biblioteca HTTP de JavaScript distinta e não tem relação com AXION.
+AXION v0.4 is a standalone programming language with native strings (`str`), JSON (`json`), typed collections (`(list T)`, `(map T)`), control flow (`if`, `while`, `do`), modules through `import`, persistent JSON databases (`db_*`), file and console I/O (`fs_*`, `print`, `println`, `env_get`, `args_*`), an embedded HTTP/1.1 server (`http_new`, `http_route`, `http_listen`, `http_dispatch`), SIMD numerical kernels, and SMT verification with Z3.
 
-## Regra Obrigatória: Somente `.ax`
+## Application files
 
-- **NÃO crie arquivos host, pontes ou wrappers em Python, JavaScript, TypeScript, Go ou Rust** quando o pedido for criar uma aplicação, CLI, API ou CRUD HTTP em AXION.
-- Escreva **100% da lógica, rotas HTTP, validação, persistência JSON e testes em arquivos `.ax`**.
-- Use um único arquivo `.ax` para tarefas pequenas e vários arquivos `.ax` conectados por `(import "caminho.ax")` quando a organização justificar.
-- Só crie arquivos de outra extensão quando o usuário solicitar explicitamente uma integração externa com outra linguagem ou configuração específica (como `axion.json` para pacotes).
-- Preserve outra linguagem apenas se o usuário pedi-la explicitamente para aquela tarefa. Não aplique esta skill a projetos sem contexto AXION.
+In an AXION project or conversation, implement the application in `.ax` files. The user does not need to specify the extension. Axios is an unrelated JavaScript HTTP library.
 
-## Arquitetura
+- Keep application logic, HTTP routes, validation, JSON persistence, and tests in `.ax` files.
+- Use a single `.ax` file for small tasks and separate modules connected by `(import "path.ax")` when responsibilities warrant it.
+- Create host-language wrappers or other configuration files only when the user explicitly requests an external integration or specific configuration, such as `axion.json` for packages.
+- Respect an explicit request to use another language. Do not apply this skill to projects without AXION context.
 
-Identifique entradas, saídas, invariantes, efeitos (`(eff (pure))` vs. `(eff (io))`) e falhas.
-- Mantenha regras de domínio e cálculos numéricos em funções `(eff (pure))`, fáceis de provar com Z3 (`axion_verify`).
-- Mantenha I/O, banco JSON (`db_*`), console e handlers HTTP em funções `(eff (io))`. Pela subtipagem algébrica de efeitos, funções `(eff (io))` podem chamar funções `(eff (pure))`.
-- Para vários módulos, consulte [arquitetura](references/architecture.md).
-- Para APIs HTTP e CRUD completos em `.ax`, consulte [aplicações HTTP e CRUD](references/http-crud.md).
+## Architecture
 
-## Implementação e validação
+Identify inputs, outputs, invariants, effects (`(eff (pure))` versus `(eff (io))`), and failure cases.
 
-1. Examine os fontes e a configuração existentes. Consulte `axion_spec` no MCP para obter a gramática v0.4 e os guias. Antes de gerar código, leia [guia de programação](references/language.md) e consulte [especificação completa](references/specification.md) para detalhes de sintaxe e semântica.
-2. Escreva formas canônicas com parâmetros, efeitos e retorno tipados. Use `let` para passos intermediários (ANF), `(let _ void ...)` ou `(do ...)` para sequenciar efeitos e `(if cond (then ...) (else ...))` / `(while cond ...)` para controle de fluxo.
-3. Envie cada módulo completo a `axion_check` com `{"code": "<fonte AXION>"}`. Corrija todos os diagnósticos estruturados e repita a checagem até retornar `"ok": true`.
-4. Para funções de regras de domínio e kernels numéricos puros, use `axion_verify` com `{"code": "<fonte>", "logic": "QF_BV"}`. Examine `ok`, diagnósticos e contraexemplos. `QF_LIA` tem restrições de multiplicação e módulo. Sem Z3 ou com resposta inconclusiva, não declare prova concluída.
-5. Execute diretamente com a CLI v0.4:
-   - `axion check main.ax` — valida sintaxe e tipos.
-   - `axion verify rules.ax` — verifica regras puras com Z3.
-   - `axion run main.ax` — executa a aplicação `.ax` (incluindo servidor HTTP, DB JSON e CLI).
-   - `axion test tests/axion_app` — executa a suíte de testes `.ax` (incluindo testes HTTP via `http_dispatch`).
-6. Informe os arquivos `.ax` entregues, os comandos de execução/teste realizados e o resultado real.
+- Keep domain rules and numerical calculations in pure functions so Z3 can verify supported contracts.
+- Keep I/O, JSON database access (`db_*`), console operations, and HTTP handlers in functions with `io` effects. Effect subtyping allows an `io` function to call a pure function.
+- For multiple modules, consult [architecture](references/architecture.md).
+- For complete HTTP APIs and CRUD applications, consult [HTTP and CRUD applications](references/http-crud.md).
 
-Nunca invente sintaxe ou builtins fora da especificação oficial v0.4.
+## Implementation and validation
+
+1. Inspect existing sources and configuration. Call `axion_spec` through MCP for the v0.4 grammar and guides. Read the [programming guide](references/language.md) and [full specification](references/specification.md) for syntax and semantics.
+2. Write canonical forms with typed parameters, effects, and return types. Use `let` for intermediate steps (ANF), `(let _ void ...)` or `(do ...)` to sequence effects, and `(if cond (then ...) (else ...))` or `(while cond ...)` for control flow.
+3. Send each complete module to `axion_check` with `{"code": "<AXION source>"}`. Fix structured diagnostics and repeat until `"ok": true`.
+4. For pure domain rules and numerical kernels, use `axion_verify` with `{"code": "<source>", "logic": "QF_BV"}`. Inspect `ok`, diagnostics, and counterexamples. `QF_LIA` restricts multiplication and modulo. Do not claim a proof when Z3 is unavailable or the result is inconclusive.
+5. Run the CLI when available.
+   - `axion check main.ax` checks syntax and types.
+   - `axion verify rules.ax` verifies supported pure rules with Z3.
+   - `axion run main.ax` runs the application.
+   - `axion test tests/axion_app` runs application tests, including HTTP tests via `http_dispatch`.
+6. Report the delivered `.ax` files, commands actually run, and their results in the user's language.
+
+Never invent syntax or builtins outside the official v0.4 specification.

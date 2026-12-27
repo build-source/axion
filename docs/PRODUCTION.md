@@ -1,5 +1,7 @@
-# Instalação e segurança
+# Installation and security
 
-Instale a distribuição oficial e verifique o arquivo SHA-256 publicado com o pacote. Para verificar contratos formais, instale Z3. Consulte SECURITY.md para comunicar vulnerabilidades.
+[Português (Brasil)](PRODUCTION.pt-BR.md)
 
-Execute programas não confiáveis em processos isolados com limites de CPU, memória e tempo. A ABI nativa exige ponteiros válidos fornecidos pelo chamador.
+Install the official distribution and verify the published SHA-256 file with the package. To verify formal contracts, install Z3. Consult SECURITY.md to report vulnerabilities.
+
+Execute untrusted programs in isolated processes with CPU, memory, and time limits. The native ABI requires valid pointers provided by the caller.

@@ -1,5 +1,5 @@
-; Produto escalar de uma consulta com cada linha de uma matriz, como em uma
-; busca por semelhança. As linhas são divididas entre os núcleos.
+; Dot product of a query with each row of a matrix, as in a
+; similarity search. Rows are divided among cores.
 (fn scores_f32
   (params
     (rows u64)

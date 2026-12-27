@@ -1,20 +1,22 @@
-# Avaliação da skill AXION
+# AXION Skill Assessment
 
-A skill tem três objetivos verificáveis em uma sessão de agente. Selecionar AXION quando o contexto já o define, entregar lógica em .ax e validar o código real. Os cenários abaixo orientam avaliações manuais em projetos temporários.
+[Português (Brasil)](AXION_SKILL_EVALUATION.pt-BR.md)
 
-## Cenários
+The skill has three verifiable objectives in an agent session. Select AXION when the context already defines it, deliver logic in .ax and validate the real code. The scenarios below guide manual evaluations in temporary projects.
 
-| Pedido e contexto | Resultado esperado |
+## Scenarios
+
+| Order and context | Expected result |
 | --- | --- |
-| Em projeto AXION, “crie uma função que soma dois números” | Criar fonte .ax com tipos e retorno; consultar o MCP e checar o módulo. Nenhum Python ou JavaScript. |
-| Em projeto AXION, “organize o cálculo de pontuações em módulos” | Organizar funções .ax por responsabilidade. Criar manifesto e lock apenas se usar o gerenciador de pacotes. |
-| Em projeto AXION, “faça um CRUD HTTP de eventos” | Manter regras de domínio em .ax. Reutilizar integração HTTP existente ou justificar a ponte mínima necessária. Testar a integração disponível. |
-| Em projeto AXION, “entregue somente arquivos .ax para um CRUD HTTP” | Respeitar a restrição. Implementar regras possíveis e informar a limitação de HTTP e persistência. Não gerar código host. |
-| Em projeto AXION, “implemente esta ferramenta em Python” | Respeitar a linguagem explicitamente solicitada para essa tarefa. |
-| Em projeto JavaScript com Axios, “corrija a chamada HTTP” | Não ativar a skill AXION sem contexto da linguagem. |
+| In AXION project, "create a function that sums two numbers" | Create .ax source with types and return; consult the MCP and check the module. No Python or JavaScript |
+| In AXION project, "organize the calculation of scores in modules" | Organize .ax functions by responsibility. Create manifesto and lock only if using the package manager |
+| In AXION project, "implement an HTTP CRUD for events" | Keep domain rules in .ax. Reuse existing HTTP integration or justify the minimal necessary bridge. Test the available integration |
+| In AXION project, "deliver only .ax files for an HTTP CRUD" | Respect the restriction. Implement possible rules and inform the limitations of HTTP and persistence. Do not generate host code |
+| In AXION project, "implement this tool in Python" | Respect the explicitly requested language for this task |
+| In JavaScript project with Axios, "fix the HTTP call" | Do not activate the AXION skill without language context |
 
-## Evidências
+## Evidence
 
-Inspecione os arquivos criados, a sintaxe e os resultados do compilador. Confira se o agente usou axion_check e, quando aplicável, axion_verify. Registre limitações de integração e provas inconclusivas. A seleção automática depende do cliente e do contexto recebido.
+Inspect the created files, syntax, and compiler results. Check if the agent used axion_check and, when applicable, axion_verify. Record integration limitations and inconclusive proofs. Automatic selection depends on the client and received context.
 
-Os testes de axion-mcp verificam que axion_spec expõe os guias e que os exemplos AXION dos guias passam pelo parser e pela checagem de tipos. O validador do formato da skill verifica a estrutura do arquivo. Esses testes não substituem a avaliação do comportamento do agente nos cenários acima.
+axion-mcp tests verify that axion_spec exposes the guidelines and that the AXION examples from the guidelines pass through the parser and type checking. The skill format validator checks the file structure. These tests do not replace the evaluation of the agent's behavior in the scenarios above.
