@@ -1,4 +1,4 @@
-; Produto escalar AVX-512 / NEON sem bounds-checks
+; AVX-512 / NEON dot product without bounds checks
 (fn dot_f32
   (params
     (n   u64)

@@ -1,24 +1,24 @@
-name: Propor uma melhoria
-description: Discuta uma funcionalidade ou mudança na linguagem AXION.
+name: Propose an improvement
+description: Discuss a feature or change to the AXION language.
 body:
   - type: textarea
     id: problem
     attributes:
-      label: Problema ou necessidade
-      description: "Explique o caso de uso e o impacto."
+      label: Problem or need
+      description: "Explain the use case and its impact."
     validations:
       required: true
   - type: textarea
     id: proposal
     attributes:
-      label: Comportamento proposto
-      description: "Inclua um exemplo em AXION quando possível."
+      label: Proposed behavior
+      description: "Include an AXION example when possible."
     validations:
       required: true
   - type: textarea
     id: compatibility
     attributes:
-      label: Compatibilidade e alternativas
-      description: "Considere programas existentes, casos de borda e alternativas."
+      label: Compatibility and alternatives
+      description: "Consider existing programs, edge cases, and alternatives."
     validations:
       required: true

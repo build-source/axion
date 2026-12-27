@@ -1,10 +1,12 @@
-# Instalação do AXION
+# AXION Installation
 
-Os instaladores baixam uma release oficial de [build-source/axion](https://github.com/build-source/axion/releases) e conferem o SHA-256 do pacote antes de extrair. O checksum verifica a integridade em relação ao manifesto da release. Para verificar a origem de forma independente, use uma assinatura validada com uma chave pública confiável quando ela estiver disponível.
+[Português (Brasil)](INSTALLATION.pt-BR.md)
+
+Installers download an official release from [build-source/axion](https://github.com/build-source/axion/releases) and check the SHA-256 of the package before extracting. The checksum verifies the integrity relative to the release manifest. To verify the source independently, use a validated signature with a reliable public key when it is available.
 
 ## Linux x86-64
 
-Baixe e examine o instalador antes de executá-lo.
+Download and examine the installer before running it.
 
 ~~~bash
 curl -fsSL https://raw.githubusercontent.com/build-source/axion/main/install.sh -o axion-install.sh
@@ -13,17 +15,17 @@ export PATH="$HOME/.local/bin:$PATH"
 axion --version
 ~~~
 
-Por padrão, o destino é ~/.local. Para uma versão ou destino específico
+By default, the destination is ~/.local. For a specific version or destination
 
 ~~~bash
 bash axion-install.sh --version v0.4.0 --prefix "$HOME/.local"
 ~~~
 
-O instalador não altera os arquivos de inicialização do shell. Para manter o PATH em novas sessões, adicione a linha de exportação ao arquivo de configuração do seu shell.
+The installer does not modify the shell's initialization files. To maintain PATH in new sessions, add the export line to your shell's configuration file.
 
 ## Windows x86-64
 
-No PowerShell, baixe e examine o instalador antes de executá-lo.
+In PowerShell, download and examine the installer before running it.
 
 ~~~powershell
 Invoke-WebRequest -UseBasicParsing -Uri https://raw.githubusercontent.com/build-source/axion/main/install.ps1 -OutFile axion-install.ps1
@@ -31,16 +33,16 @@ Invoke-WebRequest -UseBasicParsing -Uri https://raw.githubusercontent.com/build-
 axion --version
 ~~~
 
-Para escolher uma versão que tenha pacote Windows ou outro destino
+To choose a version that has a Windows package or another destination
 
 ~~~powershell
 .\axion-install.ps1 -Version vX.Y.Z -Prefix "$env:LOCALAPPDATA\AXION"
 ~~~
 
-O destino padrão é %LOCALAPPDATA%\AXION. O instalador adiciona a pasta bin ao PATH do usuário e à sessão atual. Abra um novo terminal se outro aplicativo ainda não reconhecer o comando. Se a política local bloquear scripts, consulte o administrador do sistema antes de alterar a política.
+The default destination is %LOCALAPPDATA%\AXION. The installer adds the bin folder to the user's PATH and the current session. Open a new terminal if another application still does not recognize the command. If the local policy blocks scripts, consult the system administrator before changing the policy.
 
-## Ferramentas e requisitos
+## Tools and requirements
 
-Os pacotes incluem axion, axion-mcp, axion-pkg, axion-lsp, documentação, exemplos, biblioteca padrão e a skill. A skill é instalada nos diretórios de Codex e Gemini e, quando presentes, Claude e Cursor. Configure o servidor conforme o [guia MCP](AXION_MCP_GUIDE.md). A verificação formal requer Z3 instalado e disponível no PATH.
+The packages include axion, axion-mcp, axion-pkg, axion-lsp, documentation, examples, standard library, and the skill. The skill is installed in the Codex and Gemini directories and, when present, in Claude and Cursor. Configure the server according to the [MCP guide](AXION_MCP_GUIDE.md). Formal verification requires Z3 installed and available in the PATH.
 
-O pacote Windows está disponível nas releases que incluem o arquivo x86_64-pc-windows-msvc.zip. Releases anteriores podem oferecer apenas Linux. Recursos de geração de executáveis nativos e empacotamento de programas AXION têm limitações específicas de plataforma descritas na [especificação](AXION_SPEC.md).
+The Windows package is available in releases that include the x86_64-pc-windows-msvc.zip file. Previous releases may only offer Linux. Native executable generation resources and AXION program packaging have specific platform limitations described in the [specification](AXION_SPEC.md).

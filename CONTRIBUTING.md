@@ -1,31 +1,33 @@
-# Contribuir com AXION
+# Contributing to AXION
 
-A comunidade pode relatar problemas, propor melhorias e enviar alterações aos materiais públicos. O proprietário mantém a decisão sobre a integração na branch `main`.
+[Português (Brasil)](CONTRIBUTING.pt-BR.md)
 
-## Onde participar
+The community can report problems, propose improvements, and submit changes to public materials. The repository owner decides what is merged into `main`.
 
-- [Issues](https://github.com/build-source/axion/issues) são o local para relatar bugs, pedir funcionalidades e discutir propostas de linguagem. Procure uma issue existente antes de abrir outra.
-- [Pull requests](https://github.com/build-source/axion/pulls) servem para propor alterações em documentação, exemplos `.ax`, biblioteca padrão, testes, benchmarks e skills. Use um fork e uma branch própria.
-- Mudanças no compilador, runtime ou MCP são discutidas nas issues públicas. A implementação desses componentes é mantida no repositório privado do compilador. O proprietário avalia a proposta e pode implementá-la, solicitar detalhes ou encerrar a discussão.
+## Where to participate
 
-## Relatar um problema
+- Use [Issues](https://github.com/build-source/axion/issues) to report bugs, request features, and discuss language proposals. Search for existing issues first.
+- Open a [pull request](https://github.com/build-source/axion/pulls) for changes to documentation, `.ax` examples, the standard library, tests, benchmarks, and skills. Work in a fork and your own branch.
+- Discuss compiler, runtime, and MCP changes in public issues. Their implementation is maintained in the private compiler repository. The owner evaluates proposals and may implement them, request more details, or close the discussion.
 
-Informe a versão obtida com `axion --version`, o sistema operacional, o comando executado e o resultado esperado e observado. Inclua um exemplo `.ax` mínimo que reproduza o problema. Remova credenciais e dados pessoais antes de publicar logs.
+## Report a problem
 
-## Propor uma mudança na linguagem
+Include the output of `axion --version`, your operating system, the command, and the expected and observed results. Include a minimal `.ax` reproduction. Remove credentials and personal data from logs.
 
-Abra uma issue antes de alterar a especificação. Descreva o problema, o comportamento proposto e um exemplo de código AXION. Indique possíveis efeitos sobre programas existentes, casos de borda e alternativas consideradas. A proposta pode exigir mudanças no compilador privado antes de ser disponibilizada em uma release.
+## Propose a language change
 
-## Enviar uma alteração pública
+Open an issue before changing the specification. Describe the problem, proposed behavior, and an AXION example. Consider compatibility with existing programs, edge cases, and alternatives. A proposal may require changes to the private compiler before it can ship in a release.
 
-1. Faça um fork de [axion](https://github.com/build-source/axion) e clone seu fork.
-2. Crie uma branch para a alteração, por exemplo `git switch -c docs/minha-melhoria`.
-3. Faça a alteração e valide os arquivos aplicáveis com a release instalada. Use `axion check caminho/arquivo.ax` e `axion test tests/axion_app` quando pertinente.
-4. Envie a branch ao seu fork e abra um pull request para `build-source/axion:main`. Vincule a issue relacionada e descreva como validar a mudança.
-5. Aguarde a revisão do proprietário. Comentários e novas alterações podem ser feitos no próprio pull request.
+## Submit a public change
 
-Consulte a [especificação](docs/AXION_SPEC.md) e a [skill AXION](skills/axion-language/SKILL.md) para seguir a sintaxe e os recursos disponíveis. A branch `main` é protegida e recebe mudanças por pull request com revisão.
+1. Fork [axion](https://github.com/build-source/axion) and clone your fork.
+2. Create a branch, for example `git switch -c docs/my-improvement`.
+3. Make the change and validate applicable files with an installed release. Use `axion check path/to/file.ax` and `axion test tests/axion_app` where relevant.
+4. Push the branch to your fork and open a pull request against `build-source/axion:main`. Link the related issue and explain how to validate the change.
+5. Address review feedback in the pull request.
 
-## Segurança
+Consult the [specification](docs/AXION_SPEC.md) and [AXION skill](skills/axion-language/SKILL.md) for syntax and available features. The protected `main` branch accepts reviewed pull requests.
 
-Para vulnerabilidades, consulte [SECURITY.md](SECURITY.md). Use o canal privado de segurança do repositório quando estiver disponível. Evite publicar detalhes exploráveis em issues públicas.
+## Security
+
+For vulnerabilities, consult [SECURITY.md](SECURITY.md). Use the repository's private security channel when available. Avoid publishing exploitable details in public issues.

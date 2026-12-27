@@ -1,5 +1,5 @@
-; Similaridade de cosseno entre dois vetores de qualquer comprimento.
-; As três somas têm o mesmo intervalo, então cada elemento é lido uma só vez.
+; Cosine similarity between two vectors of any length.
+; All three sums share the same range, so each element is read once.
 (fn cosine_f32
   (params
     (n u64)

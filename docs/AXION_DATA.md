@@ -1,14 +1,16 @@
-# Dados no AXION
+# Data in AXION
 
-O modelo interoperável é JSON. Esquemas tipados validam os dados, CBOR é
-recomendado para novos fluxos binários e texto compacto atende à comunicação
-com modelos que conhecem o esquema. MCP continua usando JSON-RPC. O formato
-dos dados deve ser acordado explicitamente entre as pontas.
+[Português (Brasil)](AXION_DATA.pt-BR.md)
 
-## Esquemas
+The interoperable model is JSON. Typed schemas validate the data, CBOR is
+recommended for new binary flows and compact text satisfies the communication
+with models that know the schema. MCP continues to use JSON-RPC. The data
+format must be explicitly agreed upon between the ends.
 
-Um esquema declara `name`, `version` e `fields`. Cada campo declara `name`,
-`type` e opcionalmente `optional` (padrão falso).
+## Schemas
+
+A schema declares `name`, `version` and `fields`. Each field declares `name`,
+`type` and optionally `optional` (default false).
 
 ~~~json
 {"name":"Evento","version":1,"fields":[
@@ -19,85 +21,85 @@ Um esquema declara `name`, `version` e `fields`. Cada campo declara `name`,
 ]}
 ~~~
 
-Tipos escalares são `str`, `bool`, `u64`, `i64`, `f64` e `bytes`.
-Listas usam `{"list":"u64"}` e estruturas usam `{"fields":[...]}`.
-Bytes são arrays JSON de inteiros entre 0 e 255. Inteiros em campos f64
-precisam ser representáveis exatamente em f64. Campos desconhecidos e
-ausência ou nulo em campos obrigatórios são rejeitados. Campos opcionais
-preservam a distinção entre ausência e nulo.
+Scalar types are `str`, `bool`, `u64`, `i64`, `f64` and `bytes`.
+Lists use `{"list":"u64"}` and structures use `{"fields":[...]}`.
+Bytes are JSON arrays of integers between 0 and 255. Integers in fields f64
+need to be representable exactly in f64. Unknown fields and
+absence or null in required fields are rejected. Optional fields
+preserve the distinction between absence and null.
 
-## Identidade e formato binário
+## Identity and binary format
 
-O envelope CBOR tipado é `[nome, versão, fingerprint, mapa]`. O fingerprint
-é uma string CBOR de 32 bytes. O mapa usa posições de campos inteiras a partir
-de zero, inclusive em estruturas aninhadas. O tipo bytes usa o tipo maior 2.
-Campos opcionais ausentes são omitidos. O decodificador exige nome, versão,
-fingerprint e codificação canônica correspondentes.
+The typed CBOR envelope is `[nome, versão, fingerprint, mapa]`. The fingerprint
+is a 32-byte CBOR byte string. The map uses integer field positions starting
+from zero, inclusive in nested structures. The byte type uses CBOR major type 2.
+Optional missing fields are omitted. The decoder requires name, version,
+fingerprint and corresponding canonical encoding.
 
-O fingerprint é BLAKE3 de `AXION-SCHEMA-1`, um byte zero e a codificação CBOR
-determinística do esquema normalizado. A normalização inclui `optional:false`
-em todos os campos em que foi omitido, também nos campos aninhados. A ordem
-dos campos é preservada. O mapa do esquema usa ordenação determinística de
-chaves CBOR. O fingerprint identifica o contrato e não autentica a origem dos
-dados. Use autenticação do transporte ou assinatura quando necessário.
+The fingerprint is BLAKE3 of `AXION-SCHEMA-1`, a zero byte and the deterministic CBOR
+encoding of the normalized schema. Normalization includes `optional:false`
+in all fields where it was omitted, also in nested fields. The order
+of the fields is preserved. The schema map uses deterministic CBOR
+key ordering. The fingerprint identifies the contract and does not authenticate the
+origin of the data. Use transport authentication or signature when necessary.
 
-O CBOR genérico converte apenas valores representáveis em JSON. Tags, strings
-de bytes, chaves não textuais, chaves duplicadas e números não finitos são
-rejeitados. Para bytes nativos, use o esquema tipado. O encoder usa os recursos
-do CBOR RFC 8949 para inteiros mínimos e mapas determinísticos.
+The generic CBOR converts only values representable in JSON. Tags, byte strings,
+non-textual keys, duplicated keys and infinite numbers are
+rejected. For native bytes, use the typed schema. The encoder uses the resources
+of CBOR RFC 8949 for minimal integers and deterministic maps.
 
-## Texto compacto
+## Compact text
 
-O registro começa com `Nome@versão#fingerprint:`, seguido dos campos na
-ordem do esquema, separados por `|`. O fingerprint é o mesmo hash binário,
-codificado em base64url sem preenchimento. Booleanos usam `1` e `0`, nulo
-usa `~` e ausência usa `!`. Os caracteres `\`, `|`, `~` e `!` recebem
-uma barra invertida. Quebra de linha, retorno de carro e tabulação usam
-`\n`, `\r` e `\t`. Listas e estruturas usam JSON compacto escapado.
+The record starts with `Nome@versão#fingerprint:`, followed by the fields in
+the order of the schema, separated by `|`. The fingerprint is the same binary hash,
+encoded in base64url without padding. Booleans use `1` and `0`, null
+uses `~` and absence uses `!`. The characters `\`, `|`, `~` and `!` receive
+a backslash. Line feed, carriage return and tabulation use
+`\n`, `\r` and `\t`. Lists and structures use JSON compactly escaped.
 
-O formato em lote transmite o prefixo uma única vez, seguido de uma quebra
-de linha e de registros sem prefixo, cada um terminado por quebra de linha.
-Uma quebra de linha dentro de um campo é escapada. Um lote vazio contém só
-o prefixo e a quebra de linha. O lote é limitado a 10.000 registros e 16 MiB.
-O total de valores do lote é limitado a 1.000.000 de nós.
+The batch format transmits the prefix once, followed by a
+line break and records without prefix, each ended by a line break.
+A line break inside a field is escaped. An empty batch contains only
+the prefix and the line break. The batch is limited to 10,000 records and 16 MiB.
+The total number of values in the batch is limited to 1,000,000 nodes.
 
-## Migração e dados antigos
+## Migration and old data
 
-`schema_migrate` valida o registro de origem e o resultado no esquema de
-destino. Exige o mesmo nome e versões distintas. Reordenação de campos e
-adição de campos opcionais são permitidas. Mudanças de tipo e remoção de
-valores presentes são rejeitadas. Campos obrigatórios novos precisam estar
-presentes no resultado. A migração não inventa valores padrão.
+`schema_migrate` validates the source record and the result in the schema of
+destination. Requires the same name and distinct versions. Field reordering and
+optional field additions are allowed. Changes to type and removal of
+existing values are rejected. New required fields must be
+present in the result. Migration does not invent default values.
 
-A versão antiga do envelope usava `[nome, versão, mapa]` e o texto começava
-com `Nome@versão:`. Esses dados não contêm fingerprint e são rejeitados
-pelos decodificadores atuais. Use `schema-upgrade` ou `compact-upgrade`
-somente com o esquema original confiável. Não é possível verificar pelo
-registro antigo se a ordem original dos campos era a esperada. Preserve uma
-cópia dos arquivos e confira os valores após a conversão.
+The old version of the envelope used `[nome, versão, mapa]` and the text started
+with `Nome@versão:`. These data do not contain a fingerprint and are rejected
+by the current decoders. Use `schema-upgrade` or `compact-upgrade`
+only with the original reliable scheme. It is not possible to verify by
+the old registry if the original order of fields was expected. Preserve a
+copy of the files and check the values after conversion.
 
-## Operações AXION
+## AXION Operations
 
-Todas retornam `(result T json)`. O erro contém `code`, `message` e `span`
-quando disponível. Use `try_let` em funções compatíveis.
+All return `(result T json)`. The error contains `code`, `message` and `span`
+When available. Use `try_let` in compatible functions.
 
-| Operação | Entradas | T |
+| Operation | Inputs | T |
 | --- | --- | --- |
 | `json_to_cbor` | json | list u64 |
 | `cbor_to_json` | list u64 | json |
-| `schema_validate` | esquema json, dado json | json |
-| `schema_info` | esquema json | json |
-| `schema_encode` | esquema json, dado json | list u64 |
-| `schema_decode` | esquema json, list u64 | json |
-| `schema_migrate` | origem json, destino json, dado json | json |
-| `compact_encode` | esquema json, dado json | str |
-| `compact_decode` | esquema json, texto str | json |
-| `compact_encode_batch` | esquema json, registros list json | str |
-| `compact_decode_batch` | esquema json, texto str | json |
+| `schema_validate` | json schema, json data | json |
+| `schema_info` | json schema | json |
+| `schema_encode` | json schema, json data | list u64 |
+| `schema_decode` | json schema, list u64 | json |
+| `schema_migrate` | json source, json destination, json data | json |
+| `compact_encode` | json schema, json data | str |
+| `compact_decode` | json schema, text str | json |
+| `compact_encode_batch` | json schema, records list json | str |
+| `compact_decode_batch` | json schema, text str | json |
 
-Veja [roundtrip.ax](../examples/data/roundtrip.ax). Na API Rust, crie um
-`CompiledSchema` uma vez e reutilize seus métodos para validar, codificar,
-decodificar e migrar. As funções livres compilam o esquema a cada chamada.
+See [roundtrip.ax](../examples/data/roundtrip.ax). In the Rust API, create a
+`CompiledSchema` once and reuse its methods for validation, encoding,
+decoding and migration. Free functions compile the schema each call.
 
 ## CLI
 
@@ -118,22 +120,22 @@ axion data schema-upgrade esquema-original.json antigo.cbor novo.cbor
 axion data compact-upgrade esquema-original.json antigo.txt novo.txt
 ~~~
 
-A CLI exige arquivos de saída novos para evitar sobrescrita. O MCP expõe
-as operações pelo recurso `axion_data`, com bytes como arrays de inteiros.
-Para migração, informe `from_schema`, `to_schema` e `data`.
+The CLI requires new output files to avoid overwriting. The MCP exposes
+the operations through the resource `axion_data`, with bytes as arrays of integers.
+For migration, specify `from_schema`, `to_schema` and `data`.
 
-## Limites e diagnósticos
+## Limits and diagnostics
 
-JSON de entrada e valores individuais têm limite de 1 MiB, 48 níveis e
-100.000 nós. Estruturas aceitam até 1.024 campos. O parser JSON rejeita chaves
-duplicadas, inclusive em objetos aninhados. `json_parse` e `json_valid` usam
-essa validação. Literais inteiros fora do intervalo de i64/u64 são rejeitados
-para evitar arredondamento silencioso. Números com ponto decimal ou expoente
-usam f64 com leitura de ida e volta. Mensagens MCP têm limite de 1 MiB por linha. O leitor
-`CborSequenceReader<R: Read>` lê sequências RFC 8742 incrementalmente,
-com limites por item e interrupção no primeiro erro. Um documento individual
-é decodificado em memória.
+Input JSON and individual values have a limit of 1 MiB, 48 levels and
+100,000 nodes. Accepted structures can have up to 1,024 fields. The JSON parser rejects
+duplicate keys, including in nested objects. `json_parse` and `json_valid` use
+this validation. Integer literals outside the range of i64/u64 are rejected
+to avoid silent rounding. Numbers with decimal points or exponents
+use f64 with round-trip reading. MCP messages have a limit of 1 MiB per line. The reader
+`CborSequenceReader<R: Read>` reads sequences RFC 8742 incrementally,
+with item limits and interruption on the first error. A single document
+is decoded in memory.
 
-## Medição e interoperabilidade
+## Measurement and interoperability
 
-Os comandos `axion data` permitem inspecionar e converter os formatos. Os resultados de desempenho dependem do conjunto de dados e do equipamento. Consulte os benchmarks publicados com o compilador para medições reproduzíveis.
+The `axion data` commands allow inspection and conversion of formats. The performance results depend on the dataset and the equipment. See the published benchmarks with the compiler for reproducible measurements.

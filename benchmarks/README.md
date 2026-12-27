@@ -1,3 +1,5 @@
 # Benchmarks
 
-Execute `./benchmarks/run.sh [repetições]` com AXION no PATH. O script mede o tempo total de invocação da CLI para o produto escalar de exemplo, incluindo inicialização e compilação. Use o mesmo computador e registre a versão ao comparar resultados. Para medir kernels isolados, consulte a infraestrutura de benchmarks do compilador.
+[Português (Brasil)](README.pt-BR.md)
+
+Execute `./benchmarks/run.sh [repetitions]` with AXION on PATH. The script measures the total time of CLI invocation for the example scalable product, including initialization and compilation. Use the same computer and record the version when comparing results. To measure isolated kernels, consult the compiler's benchmarking infrastructure.

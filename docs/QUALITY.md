@@ -1,6 +1,8 @@
-# Testes de programas AXION
+# AXION Program Tests
 
-Execute a suíte de exemplos com o compilador instalado.
+[Português (Brasil)](QUALITY.pt-BR.md)
+
+Execute the example suite with the installed compiler.
 
 ```bash
 axion test tests/axion
@@ -9,4 +11,4 @@ axion test tests/axion --verify --native
 axion lint examples/properties.ax
 ```
 
-A verificação formal requer Z3 no PATH. Arquivos `*.fail.ax` declaram o diagnóstico esperado na primeira linha.
+Formal verification requires Z3 in the PATH. Files `*.fail.ax` declare the expected diagnosis on the first line.

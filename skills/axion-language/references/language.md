@@ -1,10 +1,12 @@
-# Guia de programação AXION (v0.3)
+# AXION Programming Guide (v0.3)
 
-Este guia ensina a escrever programas e aplicações completas para o compilador AXION 0.3. Consulte [specification.md](specification.md) para a gramática EBNF e a semântica detalhada.
+[Português (Brasil)](language.pt-BR.md)
 
-## 1. Modelo de programa
+This guide teaches how to write complete programs and applications for the AXION 0.3 compiler. See [specification.md](specification.md) for the EBNF grammar and detailed semantics.
 
-Um arquivo `.ax` é um módulo com aliases locais `(type Nome tipo)` opcionais antes das funções e declarações `(import "...")` opcionais no topo seguidas de declarações de função. Cada função declara nome, parâmetros, efeitos, pré-condição opcional, tipo de retorno e corpo, nesta ordem. Os parênteses delimitam cada forma e a operação aparece antes dos argumentos.
+## 1. Program Model
+
+A `.ax` file is a module with optional local aliases `(type Nome tipo)` before the functions and declarations `(import "...")` optional at the top, followed by function declarations. Each function declares name, parameters, effects, optional pre-condition, return type, and body, in this order. The parentheses delimit each form and the operation appears before the arguments.
 
 ```lisp
 (fn area_retangulo
@@ -16,39 +18,39 @@ Um arquivo `.ax` é um módulo com aliases locais `(type Nome tipo)` opcionais a
     (return area)))
 ```
 
-Comentários começam com `;` e vão até o fim da linha. Identificadores distinguem maiúsculas de minúsculas. Literais inteiros são decimais (`42`, `-7`), floats usam ponto (`3.5`, `0.0`) e strings usam aspas duplas com escapes `\"`, `\\`, `\n`, `\r`, `\t`, `\0`.
+Comments start with `;` and go until the end of the line. Identifiers distinguish uppercase from lowercase. Integer literals are decimal (`42`, `-7`), floats use a decimal point (`3.5`, `0.0`) and strings use double quotes with escapes `\"`, `\\`, `\n`, `\r`, `\t`, `\0`.
 
-## 2. Tipos
+## 2. Types
 
-| Forma | Uso |
+| Form | Use |
 | --- | --- |
-| `u64`, `i64` | Inteiros de 64 bits sem e com sinal |
-| `f32`, `f64` | Ponto flutuante de 32 e 64 bits |
-| `bool` | Booleano (`true` ou `false`) |
-| `void` | Ausência de valor (ex.: `store`, `println`, `http_route`) |
-| `str` | String UTF-8 imutável |
-| `json` | Valor JSON dinâmico |
-| `(list T)` | Lista persistente de valores do tipo `T` |
-| `(map T)` | Mapa string para valores do tipo `T` |
-| `(vec f32 4)` | Vetor SIMD com número fixo de lanes (potência de 2 até 64) |
-| `(slice f32 n)` | Sequência contígua com comprimento no parâmetro `n` |
-| `(mat f32 rows cols)` | Matriz contígua em ordem de linhas |
-| `(ptr (reg r) (ro) (align 4) (slice f32 n))` | Ponteiro com região, permissão e alinhamento |
+| `u64`, `i64` | 64-bit integers with and without sign |
+| `f32`, `f64` | 32 and 64-bit floating points |
+| `bool` | Boolean (`true` or `false`) |
+| `void` | Absence of value (e.g. `store`, `println`, `http_route`) |
+| `str` | Immutable UTF-8 string |
+| `json` | Dynamic JSON value |
+| `(list T)` | Persistent list of values of type `T` |
+| `(map T)` | String map to value type `T` |
+| `(vec f32 4)` | SIMD vector with fixed number of lanes (power of 2 up to 64) |
+| `(slice f32 n)` | Contiguous sequence with length in parameter `n` |
+| `(mat f32 rows cols)` | Contiguous matrix in row-major order |
+| `(ptr (reg r) (ro) (align 4) (slice f32 n))` | Pointer with region, permission, and alignment |
 
-Elementos de `list` e `map` podem ser escalares, `str`, `json` ou outras coleções, mas não `void`, ponteiros, slices ou matrizes.
+Elements of `list` and `map` can be scalars, `str`, `json` or other collections, but not `void`, pointers, slices or matrices.
 
-## 3. Expressões escalares, strings, JSON e coleções
+## 3. Scalar expressions, strings, JSON and collections
 
-| Categoria | Operações principais |
+| Category | Main Operations |
 | --- | --- |
-| Aritmética | `(add a b)`, `(sub a b)`, `(mul a b)`, `(idiv a b)` (inteiros), `(mod a 4)` (divisor literal positivo) |
-| Ponto flutuante | `(div a b)`, `(sqrt a)`, `(fma a b c)` (IEEE 754 em `f32`/`f64`) |
-| Comparação e lógica | `(eq a b)`, `(ne a b)` (numéricos, `bool`, `str`, `json`), `(lt a b)`, `(le a b)`, `(gt a b)`, `(ge a b)`, `(and p q)`, `(or p q)`, `(not p)` |
-| Seleção e conversão | `(select cond a b)` (numéricos, `bool`, `str`, `json`), `(min a b)`, `(max a b)`, `(abs a)`, `(cast f64 x)` |
+| Arithmetic | `(add a b)`, `(sub a b)`, `(mul a b)`, `(idiv a b)` (integers), `(mod a 4)` (positive divisor literal) |
+| Floating point | `(div a b)`, `(sqrt a)`, `(fma a b c)` (IEEE 754 in `f32`/`f64`) |
+| Comparison and logic | `(eq a b)`, `(ne a b)` (numerics, `bool`, `str`, `json`), `(lt a b)`, `(le a b)`, `(gt a b)`, `(ge a b)`, `(and p q)`, `(or p q)`, `(not p)` |
+| Selection and conversion | `(select cond a b)` (numerics, `bool`, `str`, `json`), `(min a b)`, `(max a b)`, `(abs a)`, `(cast f64 x)` |
 | Strings (`pure`) | `str_len`, `str_concat`, `str_eq`, `str_contains`, `str_starts_with`, `str_ends_with`, `str_trim`, `str_lower`, `str_upper`, `str_slice`, `str_replace`, `str_split`, `str_from_u64`, `str_from_i64`, `str_from_f64`, `str_from_bool`, `str_to_u64`, `str_to_i64`, `str_to_f64`, `str_is_u64`, `str_is_i64` |
 | JSON (`pure`) | `json_obj`, `json_arr`, `json_null`, `json_from_str`, `json_from_u64`, `json_from_i64`, `json_from_f64`, `json_from_bool`, `json_parse`, `json_valid`, `json_stringify`, `json_type`, `json_as_str`, `json_get`, `json_set`, `json_del`, `json_has`, `json_push`, `json_at`, `json_len`, `json_as_u64`, `json_as_i64`, `json_as_f64`, `json_as_bool`, `json_keys` |
-| Coleções (`pure`) | `list_new`, `list_push`, `list_get`, `list_set`, `list_len`, `list_remove`, `map_new`, `map_set`, `map_get`, `map_has`, `map_del`, `map_keys`, `map_len` |
-| Builders HTTP (`pure`) | `http_json`, `http_text`, `http_status` |
+| Collections (`pure`) | `list_new`, `list_push`, `list_get`, `list_set`, `list_len`, `list_remove`, `map_new`, `map_set`, `map_get`, `map_has`, `map_del`, `map_keys`, `map_len` |
+| HTTP Builders (`pure`) | `http_json`, `http_text`, `http_status` |
 
 ```lisp
 (fn limitar_e_dividir
@@ -89,16 +91,16 @@ Elementos de `list` e `map` podem ser escalares, `str`, `json` ou outras coleç�
     (return (map_get m1 "total"))))
 ```
 
-## 4. Variáveis, controle de fluxo e efeitos
+## 4. Variables, flow control and effects
 
-- `(let nome tipo expr)` declara uma variável; `(let _ void expr)` descarta um resultado e pode ser repetido no mesmo bloco.
-- `(set nome expr)` altera uma variável existente.
-- `(do expr)` executa uma expressão por seu efeito colateral.
-- `(if cond (then stmt*) (else stmt*)?)` executa um dos ramos conforme `cond` (`bool`). Para o verificador considerar retorno garantido, ambos os ramos devem retornar ou deve haver um `(return ...)` após o `if`.
-- `(while cond (inv expr)? stmt*)` repete enquanto `cond` for verdadeira.
-- `(loop (idx i tipo inicio fim passo) (inv expr)? stmt*)` itera com limite superior exclusivo e passo positivo.
+- `(let name type expr)` declares a variable; `(let _ void expr)` discards a result and can be repeated within the same block.
+- `(set name expr)` modifies an existing variable.
+- `(do expr)` executes an expression for its side effect.
+- `(if cond (then stmt*) (else stmt*)?)` executes one of the branches based on `cond` (`bool`). For the verifier to consider guaranteed return, both branches must return or there must be a `(return ...)` after the `if`.
+- `(while cond (inv expr)? stmt*)` repeats while `cond` is true.
+- `(loop (idx i tipo inicio fim passo) (inv expr)? stmt*)` iterates with an exclusive upper bound and a positive step.
 
-Chamadas entre funções suportam **subtipagem algébrica de efeitos**: uma função `(eff (io))` pode chamar funções `(eff (pure))` ou `(eff (io))`, mas uma função `(eff (pure))` nunca pode chamar uma função `(eff (io))` (`E2001`). Chamadas recursivas não são suportadas (`E2015`).
+Function calls support **algebraic subtyping of effects**: a function `(eff (io))` can call functions `(eff (pure))` or `(eff (io))`, but a function `(eff (pure))` can never call a function `(eff (io))` (`E2001`). Recursive calls are not supported (`E2015`).
 
 ```lisp
 (fn classificar
@@ -142,12 +144,12 @@ Chamadas entre funções suportam **subtipagem algébrica de efeitos**: uma fun�
     (return total)))
 ```
 
-## 5. I/O de console, arquivos e banco JSON
+## 5. Console, file, and JSON I/O
 
-Builtins de I/O exigem `(eff (io))`:
-- Console e processo: `print`, `println`, `read_line`, `env_get`, `args_len`, `args_get`, `time_now_ms`.
-- Arquivos: `fs_read`, `fs_write`, `fs_exists`, `fs_delete`.
-- Banco JSON persistente: `db_open`, `db_insert`, `db_get`, `db_list`, `db_update`, `db_delete`, `db_has`, `db_count`.
+IO builtins require `(eff (io))`:
+- Console and process: `print`, `println`, `read_line`, `env_get`, `args_len`, `args_get`, `time_now_ms`.
+- Files: `fs_read`, `fs_write`, `fs_exists`, `fs_delete`.
+- Persistent JSON bank: `db_open`, `db_insert`, `db_get`, `db_list`, `db_update`, `db_delete`, `db_has`, `db_count`.
 - HTTP/1.1: `http_new`, `http_route`, `http_listen`, `http_dispatch`.
 
 ```lisp
@@ -168,9 +170,9 @@ Builtins de I/O exigem `(eff (io))`:
     (let _ void (println (env_get "AXION_ENV" "dev")))))
 ```
 
-## 6. Slices, memória, permissões e matrizes
+## 6. Slices, memory, permissions and arrays
 
-Ponteiros carregam região (`reg`), permissão (`ro`, `rw` ou `frac num den`) e alinhamento em potência de 2. `(load p i)` faz checagem dinâmica; `(load_proved p i)` exige prova estrutural do índice; `(store p i valor)` exige permissão `rw` e retorna `void`. `(borrow_ro p)`, `(borrow_rw p)` e `(move p)` implementam ownership léxico.
+Pointers carry region (`reg`), permission (`ro`, `rw` or `frac num den`) and alignment in power of 2. `(load p i)` performs dynamic checking; `(load_proved p i)` requires structural proof of the index; `(store p i value)` requires permission `rw` and returns `void`. `(borrow_ro p)`, `(borrow_rw p)` and `(move p)` implement lexical ownership.
 
 ```lisp
 (fn dobrar_elementos
@@ -217,9 +219,9 @@ Ponteiros carregam região (`reg`), permissão (`ro`, `rw` ou `frac num den`) e 
     (return rows)))
 ```
 
-## 7. Reduções e vetores SIMD
+## 7. Reductions and SIMD vectors
 
-`(reduce nome tipo (idx i u64 inicio fim) passo)` soma termos com ordem determinística. Para SIMD explícito, declare `(simd lanes)` nos efeitos e garanta divisibilidade na pré-condição.
+`(reduce name type (idx i u64 start end) step)` sums terms with deterministic order. For explicit SIMD, declare `(simd lanes)` in the effects and ensure divisibility in the pre-condition.
 
 ```lisp
 (fn produto_escalar
@@ -253,9 +255,9 @@ Ponteiros carregam região (`reg`), permissão (`ro`, `rw` ou `frac num den`) e 
     (return (vreduce_add acc))))
 ```
 
-## 8. Contratos, verificação e testes
+## 8. Contracts, verification and tests
 
-Regras de domínio puras sobre `u64`, `i64` e `bool`, bem como laços e limites de slices, podem ser verificadas formalmente com `axion_verify` (Z3).
+Pure domain rules over `u64`, `i64` and `bool`, as well as loops and slice bounds, can be formally verified with `axion_verify` (Z3).
 
 ```lisp
 (fn evento_valido
@@ -274,28 +276,28 @@ Regras de domínio puras sobre `u64`, `i64` e `bool`, bem como laços e limites 
                  (not (evento_valido 10 10))))))
 ```
 
-Comandos da CLI v0.3:
-- `axion check main.ax` — analisa e checa tipos/efeitos.
-- `axion verify rules.ax` — prova contratos e limites com Z3.
-- `axion run main.ax` — executa a aplicação standalone (ou `axion run arquivo.ax fn args...` para uma função específica).
-- `axion test tests/axion_app` — executa funções `test_*` (incluindo testes HTTP via `http_dispatch`).
-- `axion build arquivo.ax fn saida.o` — gera objeto nativo AOT via Cranelift.
+CLI commands v0.3:
+- `axion check main.ax` — analyzes and checks types/effects.
+- `axion verify rules.ax` — proves contracts and bounds with Z3.
+- `axion run main.ax` — executes the standalone application (or `axion run file.ax fn args...` for a specific function).
+- `axion test tests/axion_app` — executes functions `test_*` (including HTTP tests via `http_dispatch`).
+- `axion build file.ax fn output.o` — generates native AOT object via Cranelift.
 
-Para construir um CRUD HTTP completo 100% em `.ax`, consulte [http-crud.md](http-crud.md).
+To build a complete HTTP CRUD 100% in `.ax`, see [http-crud.md](http-crud.md).
 
-## Persistência e BuildDB
+## Persistence and BuildDB
 
-As operações `db_*` usam SQLite com WAL quando o caminho termina em `.sqlite` ou `.sqlite3`. Outros caminhos usam o banco JSON existente. A troca de extensão não migra dados.
+The operations `db_*` use SQLite with WAL when the path ends in `.sqlite` or `.sqlite3`. Other paths use the existing JSON database. Extending the file extension does not migrate data.
 
-Para BuildDB remoto, use `builddb_get`, `builddb_insert`, `builddb_put`, `builddb_delete` e `builddb_query` com efeito `(io)`. Todos recebem origem do gateway, token e coleção, seguidos dos argumentos específicos. O retorno JSON inclui `ok`, `status` e `body`. Consulte a seção 13 da especificação para as assinaturas. Guarde tokens no ambiente e valide `ok` antes de usar o corpo. Veja `examples/builddb_crud.ax` no pacote instalado.
+For remote BuildDB, use `builddb_get`, `builddb_insert`, `builddb_put`, `builddb_delete` and `builddb_query` with effect `(io)`. All receive source from the gateway, token and collection, followed by specific arguments. The returned JSON includes `ok`, `status` and `body`. See section 13 of the specification for the signatures. Save tokens in the environment and validate `ok` before using the body. See `examples/builddb_crud.ax` in the installed package.
 
-Em `loop` e `while`, `(break)` encerra o laço mais interno e `(continue)` avança uma iteração. O interpretador e o backend numérico nativo suportam esses comandos. A verificação SMT depende do fragmento suportado.
+In `loop` and `while`, `(break)` ends the innermost loop and `(continue)` advances an iteration. The interpreter and native numeric backend support these commands. The SMT check depends on the supported fragment.
 
-## 10. Tipos de domínio e funções
+## 10. Domain types and functions
 
-Use tipos nominais para modelar o domínio e trate variantes com `match`
-exaustivo. Prefira `(result T E)` para erros recuperáveis e `(option T)` para
-ausência. `try_let` propaga o erro de um Result para o retorno da função.
+Use nominal types to model the domain and handle variants with `match`
+exhaustive. Prefer `(result T E)` for recoverable errors and `(option T)` for
+absence. `try_let` propagates an error from a Result to the function return.
 
 ```lisp
 (struct Event (id u64) (title str))
@@ -308,123 +310,123 @@ ausência. `try_let` propaga o erro de um Result para o retorno da função.
     (case Rejected reason reason)))))
 ```
 
-Consulte os exemplos em `examples/domain_types.ax`, `examples/generics_traits.ax`
-e `examples/functional.ax` para especialização explícita, traits, funções como
-valores, captura parcial, tuplas, macros e constantes. Traits podem usar despacho estático ou objetos dinâmicos com `(dyn Trait)`, `dyn_new` e `dyn_call`.
-`(post expressão)` vem depois de `(ret T)` e usa `result` para o retorno.
+See the examples in `examples/domain_types.ax`, `examples/generics_traits.ax`
+and `examples/functional.ax` for explicit specialization, traits, functions as
+values, partial capture, tuples, macros and constants. Traits can use static dispatch or dynamic objects with `(dyn Trait)`, `dyn_new` and `dyn_call`.
+`(post expressão)` comes after `(ret T)` and uses `result` for the return.
 
-## 11. Concorrência e serviços
+## 11. Concurrency and services
 
-Tarefas, canais, células e atomics exigem `(eff (io))`. Consulte
-`examples/tasks.ax` e `examples/synchronization.ax`. Use
-`(task_spawn_io função args...)` para funções com efeitos declarados no
-chamador. Aguarde com `task_await`. Use `task_cancel` para cancelamento
-cooperativo. Uma célula compartilhada permite operações individuais protegidas
-por lock. Atomics exigem ordenação de memória literal válida.
+Tasks, channels, cells and atomics require `(eff (io))`. See
+`examples/tasks.ax` and `examples/synchronization.ax`. Use
+`(task_spawn_io function args...)` for functions with effects declared in
+caller. Wait with `task_await`. Use `task_cancel` for cooperative cancellation
+shared cell allows individual operations protected
+by lock. Atomics require valid memory ordering literal.
 
-`http_request`, `process_run` e `ffi_call` exigem efeitos explícitos. FFI exige
-também `(ffi)` e uma biblioteca confiável com o ABI de palavras descrito em
-[specification.md](specification.md). Datas UTC usam `time_format_utc` e
-`time_parse_utc`, que retornam Result.
+`http_request`, `process_run` and `ffi_call` require explicit effects. FFI also requires
+`(ffi)` and a reliable library with the word ABI described in
+[specification.md](specification.md). UTC dates use `time_format_utc` and
+`time_parse_utc`, which return Result.
 
-## 12. Limites de geração
+## 12. Generation limits
 
-Gere código de aplicação em `.ax`. Verifique o código com `axion check` e execute
-os testes relevantes com `axion test`. Use `axion verify` para o fragmento
-suportado pelo SMT. A compilação nativa cobre um subconjunto numérico. Não
-prometa suporte nativo a toda a biblioteca ou prova formal de operações de I/O.
+Generate application code in `.ax`. Check the code with `axion check` and execute
+the relevant tests with `axion test`. Use `axion verify` for the fragment
+supported by SMT. Native compilation covers a numeric subset. No
+prometa native support for the entire library or formal proof of I/O operations.
 
-Para matemática, consulte a seção 19 da especificação. `math_*` oferece
-funções de ponto flutuante, `stats_mean` e `stats_variance` trabalham com
-listas de f64, e `fft` usa pares reais e imaginários. Esses recursos são
-executados pelo interpretador.
+For mathematics, consult section 19 of the specification. `math_*` provides
+floating-point functions, `stats_mean` and `stats_variance` work with
+lists of f64, and `fft` uses real and imaginary pairs. These features are
+executed by the interpreter.
 
-Para CSV, Base64 e gzip, use as conversões tipadas da seção 20 da
-especificação. Elas retornam Result. Os bytes são valores u64 entre 0 e 255.
+For CSV, Base64 and gzip, use the typed conversions from section 20 of
+the specification. They return Result. The bytes are u64 values between 0 and 255.
 
-## 13. Recursos adicionais
+## 13. Additional Features
 
-Use `(dyn Trait)` com `dyn_new` e `dyn_call` para despacho dinâmico de métodos
-compatíveis com objetos. Veja `examples/dynamic_traits.ax`. Caixas imutáveis
-`(box T)` usam `box_new`, `box_get` e `box_with` e permitem tipos recursivos.
+Use `(dyn Trait)` with `dyn_new` and `dyn_call` to dispatch dynamic methods
+compatible with objects. See `examples/dynamic_traits.ax`. Immutable Boxes
+`(box T)` uses `box_new`, `box_get` and `box_with` and allow recursive types.
 
-Inteiros grandes usam `bigint` e `big_parse`, `big_add`, `big_sub`,
-`big_mul`, `big_div`, `big_cmp` e `big_format`. As operações de aritmética
-retornam Result para erros de limite ou divisão.
+Large Integers use `bigint` and `big_parse`, `big_add`, `big_sub`,
+`big_mul`, `big_div`, `big_cmp` and `big_format`. The arithmetic operations
+return Result for limit errors or division.
 
-Consulte as seções 23 e 24 da especificação para rede, sistema de arquivos e
-listas. Operações de rede e sistema exigem io e retornam Result. Para distribuir
-um programa Linux, `axion package` embute o runtime com o módulo verificado.
+Consult sections 23 and 24 of the network specification, file system, and
+lists. Network and system operations require io and return Result. To distribute
+a Linux program, `axion package` embeds the runtime with the verified module.
 
-## 13. Recursos adicionais
+## 13. Additional resources
 
-Consulte `examples/dynamic_traits.ax` no repositório
-para despacho dinâmico. Caixas imutáveis usam `(box T)`, `box_new`,
-`box_get` e `box_with`. Inteiros de precisão arbitrária usam `bigint` e
-operações `big_*` com Result.
+Consult `examples/dynamic_traits.ax` in the repository
+for dynamic dispatch. Immutable boxes use `(box T)`, `box_new`,
+`box_get` and `box_with`. Arbitrary-precision integers use `bigint` and
+operations `big_*` with Result.
 
-Operações `sys_*` e `net_*` exigem efeito de I/O. Consulte as seções 22 a 25
-da especificação para assinaturas, limites e exemplos. Conversões
-`msgpack_*` e `cbor_*` trabalham com JSON e retornam Result.
-Para distribuir uma aplicação Linux, `axion package arquivo.ax executavel`
-inclui o runtime e o programa verificado. O backend numérico nativo cobre um
-subconjunto da linguagem.
+Operations `sys_*` and `net_*` require I/O effects. Consult sections 22 to 25
+of the specification for signatures, limits and examples. Conversions
+`msgpack_*` and `cbor_*` work with JSON and return Result.
+To distribute a Linux application, `axion package file.ax executable`
+includes the runtime and the verified program. The native numeric backend covers a
+subset of the language.
 
-## 14. Iteradores
+## 14. Iterators
 
-Use `(iter_range inicio fim)` ou `(iter_from_list xs)` para criar um cursor.
-Combine com `(iter_map (fnref f) it)` e `(iter_filter (fnref pred) it)`.
-`iter_next` retorna Option de um par com valor e próximo cursor.
-`iter_collect` retorna Result de uma lista. Veja `examples/iterators.ax`
-no repositório e a seção 26 da especificação para limites.
+Use `(iter_range inicio fim)` or `(iter_from_list xs)` to create a cursor.
+Combine with `(iter_map (fnref f) it)` and `(iter_filter (fnref pred) it)`.
+`iter_next` returns an Option of a pair with value and next cursor.
+`iter_collect` returns a Result of a list. See `examples/iterators.ax`
+in the repository and section 26 of the specification for limits.
 
-Constantes também aceitam expressões escalares verificadas, por exemplo
-`(const Double (mul (constant Base) 2))`. Consulte a seção 16 da especificação.
+Constants also accept verified scalar expressions, for example
+`(const Double (mul (constant Base) 2))`. See section 16 of the specification.
 
-## 15. PostgreSQL e ferramentas
+## 15. PostgreSQL and tools
 
-`pg_connect`, `pg_connect_ca`, `pg_query`, `pg_execute` e `pg_close`
-exigem io e retornam Result. Use parâmetros SQL separados e consulte a seção
-27 da especificação para TLS e limites. Para álgebra linear f64, veja
+`pg_connect`, `pg_connect_ca`, `pg_query`, `pg_execute` and `pg_close`
+require io and return Result. Use separate SQL parameters and consult section
+27 of the specification for TLS and limits. For linear algebra f64, see
 `stdlib/src/linalg.ax`.
 
-A CLI oferece `axion lint`, `axion property` e `axion fuzz`. A seção 28
-descreve os argumentos e limites dos testes.
+The CLI offers `axion lint`, `axion property` and `axion fuzz`. Section 28
+describes the arguments and limits of the tests.
 
 ## 16. WebAssembly
 
-Use `axion wasm arquivo.ax funcao saida.wasm` para exportar uma função
-escalar pura no subconjunto descrito na seção 30 da especificação.
+Use `axion wasm file.ax function output.wasm` to export a function
+pure scaling in the subset described in section 30 of the specification.
 
-`proto_encode` e `proto_decode` convertem JSON usando
-`google.protobuf.Value`. Consulte os limites numéricos na seção 31.
+`proto_encode` and `proto_decode` convert JSON using
+`google.protobuf.Value`. See the numeric limits in section 31.
 
-## 17. Futures, empréstimos e executáveis
+## 17. Futures, loans, and executables
 
-Consulte as seções 32 a 34 da especificação. Use `(async funcao args...)`
-para criar um futuro, `(await futuro)` em funções com efeito io e
-`(async_join a b)` para esperar dois futuros concorrentemente. O futuro
-é reutilizável e cada espera repete a execução. Use `(do (end_borrow q))`
-para encerrar um empréstimo local no escopo da função.
+See sections 32 to 34 of the specification. Use `(async function args...)`
+to create a future, `(await futuro)` in functions with io effects and
+`(async_join a b)` to wait for two futures concurrently. The future
+is reusable and each wait repeats the execution. Use `(do (end_borrow q))`
+to end a local loan within the scope of the function.
 
-A CLI oferece `axion native arquivo.ax funcao executavel` para Linux e
-`axion wasi arquivo.ax funcao saida.wasm` para WASI Preview 1. O backend nativo
-aceita strings, console, arquivos, JSON e banco JSON no subconjunto documentado.
-WASI aceita strings, console, argumentos e ambiente. Consulte as dependências
-e os limites de cada backend na seção 34 da especificação.
+The CLI offers `axion native file.ax function executable` for Linux and
+`axion wasi file.ax function output.wasm` for WASI Preview 1. The native backend
+accepts strings, console, files, JSON and JSON databases in the documented subset.
+WASI accepts strings, console, arguments and environment. See the dependencies
+and the limits of each backend in section 34 of the specification.
 
-## Dados tipados e texto compacto
+## Typed data and compact text
 
-Use `json_to_cbor` e `cbor_to_json` para intercâmbio binário JSON.
-Use `schema_validate` para validar um objeto e `compact_encode` e
-`compact_decode` para texto com esquema conhecido. `schema_info` consulta
-o esquema e seu fingerprint. `schema_encode` e `schema_decode` usam CBOR
-com posições de campos, fingerprint e bytes nativos. `schema_migrate`
-recebe os esquemas de origem e destino e o dado. Para lotes, use
-`compact_encode_batch` e `compact_decode_batch` com o esquema conhecido.
-Todas retornam `(result T json)`. Use `try_let` em funções compatíveis.
+Use `json_to_cbor` and `cbor_to_json` for binary JSON exchange.
+Use `schema_validate` to validate an object and `compact_encode` and
+`compact_decode` for text with a known schema. `schema_info` consults
+the schema and its fingerprint. `schema_encode` and `schema_decode` use CBOR
+with field positions, fingerprint and native bytes. `schema_migrate`
+receives the source and destination schemas and the data. For batches, use
+`compact_encode_batch` and `compact_decode_batch` with the known schema.
+All return `(result T json)`. Use `try_let` in compatible functions.
 
-O texto contém `Nome@versão#fingerprint:` e os campos na ordem do esquema.
-Use os builtins para produzir o prefixo. Dados antigos sem fingerprint
-exigem conversão explícita pela CLI com o esquema original confiável.
-Consulte a seção 35 da especificação para tipos, escapes e limites.
+The text contains `Nome@versão#fingerprint:` and the fields in the order of the schema.
+Use the builtins to produce the prefix. Old data without fingerprint
+require explicit conversion via the CLI with the original reliable schema.
+Consult section 35 of the type specification for types, escapes and limits.

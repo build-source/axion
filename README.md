@@ -1,12 +1,15 @@
-# AXION — linguagem de programação IA-first
+# AXION — AI-first programming language
 
-AXION é uma linguagem de programação com sintaxe canônica, tipos, efeitos e contratos verificáveis. Este repositório reúne a especificação pública e os materiais para programar em AXION.
+[Português (Brasil)](README.pt-BR.md)
 
-## Instalação
+AXION is a programming language designed for AI-assisted development, with canonical syntax, static types, effects, and verifiable contracts. This repository contains the public specification, standard library, examples, tests, and tools for working with AXION.
 
-Os instaladores baixam o pacote oficial e verificam seu SHA-256. Os pacotes incluem CLI, MCP, LSP, gerenciador de pacotes e skill. Z3 é necessário para verificação formal.
 
-**Linux x86-64**
+## Install
+
+The installers download an official release and verify its SHA-256 checksum. Packages include the CLI, MCP server, language server, package manager, and AI skill. Formal verification requires Z3.
+
+### Linux x86-64
 
 ~~~bash
 curl -fsSL https://raw.githubusercontent.com/build-source/axion/main/install.sh -o axion-install.sh
@@ -15,7 +18,7 @@ export PATH="$HOME/.local/bin:$PATH"
 axion --version
 ~~~
 
-**Windows x86-64, PowerShell**
+### Windows x86-64 (PowerShell)
 
 ~~~powershell
 Invoke-WebRequest -UseBasicParsing -Uri https://raw.githubusercontent.com/build-source/axion/main/install.ps1 -OutFile axion-install.ps1
@@ -23,48 +26,50 @@ Invoke-WebRequest -UseBasicParsing -Uri https://raw.githubusercontent.com/build-
 axion --version
 ~~~
 
-O pacote Windows requer uma release que inclua o arquivo correspondente. Consulte [Releases](https://github.com/build-source/axion/releases) e o [guia de instalação](docs/INSTALLATION.md) para versões específicas, caminhos e requisitos. Examine os scripts antes de executá-los.
+The Windows installer requires a release containing a Windows package. Earlier releases may provide Linux only. See [Releases](https://github.com/build-source/axion/releases) and the [installation guide](docs/INSTALLATION.md) for options and requirements. Review the scripts before running them.
 
-## Primeiro programa
+## Your first program
 
-```lisp
+Save this as `main.ax`.
+
+~~~lisp
 (fn main
   (params)
   (eff (io))
   (ret void)
   (body
-    (do (println "Olá, mundo!"))
+    (do (println "Hello, world!"))
     (return void)))
-```
+~~~
 
-Salve como `main.ax` e execute
-
-```bash
+~~~bash
 axion check main.ax
 axion run main.ax
 axion test tests/axion_app
-```
+~~~
 
-## Conteúdo
+## Explore
 
-- [Especificação](docs/AXION_SPEC.md) e [dados](docs/AXION_DATA.md)
-- [Exemplos](examples/) e [biblioteca padrão](stdlib/)
-- [Testes](tests/) e [benchmarks](benchmarks/)
-- [Skill para IA](skills/axion-language/) e [guia MCP](docs/AXION_MCP_GUIDE.md)
-- [Projetos e editor](docs/AXION_PROJECTS.md)
+- [Language specification](docs/AXION_SPEC.md) and [data formats](docs/AXION_DATA.md)
+- [Examples](examples/) and [standard library](stdlib/)
+- [Tests](tests/) and [benchmarks](benchmarks/)
+- [AI skill](skills/axion-language/) and [MCP guide](docs/AXION_MCP_GUIDE.md)
+- [Projects and editor](docs/AXION_PROJECTS.md)
 
-## Como contribuir
+## Contributing
 
-Relate problemas e proponha recursos nas [issues](https://github.com/build-source/axion/issues). Para alterações em documentação, exemplos e outros materiais públicos, envie um pull request. Consulte o [guia de contribuição](CONTRIBUTING.md) para conhecer o processo de revisão e a forma de propor mudanças no compilador.
+Report bugs and propose features in [Issues](https://github.com/build-source/axion/issues). To improve documentation, examples, or other public materials, open a pull request. See the [contribution guide](CONTRIBUTING.md) for review and compiler proposal guidelines.
 
-## Apoie o AXION ☕
+## Support AXION ☕
 
-Se o AXION ajudou você e quiser apoiar o desenvolvimento da linguagem, envie uma contribuição voluntária pelo Pix. Qualquer valor é bem-vindo. Obrigado pelo apoio!
+If AXION is useful to you, you can support its development voluntarily. Brazilian supporters can contribute via Pix.
 
-[Apoiar pelo Nubank](https://nubank.com.br/cobrar/5w6zr/6b3130bd-aed9-43d2-9000-539f5e5eeb20)
+[Support via Nubank](https://nubank.com.br/cobrar/5w6zr/6b3130bd-aed9-43d2-9000-539f5e5eeb20)
 
-Ou copie a chave Pix (aleatória)
+Or copy the random Pix key
 
-```text
+~~~text
 4615319d-c7e4-4d3d-a35a-adaff6cdb2f2
-```
+~~~
+
+Thank you for supporting the project.

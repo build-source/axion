@@ -1,4 +1,4 @@
-; Soma simples com efeito puro e contrato explícito
+; Simple sum with a pure effect and an explicit contract
 (fn add_u64
   (params
     (x u64)

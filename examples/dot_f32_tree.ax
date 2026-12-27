@@ -1,6 +1,6 @@
-; Produto escalar com 64 lanes e soma em árvore.
-; A ordem das somas é fixa, então o resultado é reproduzível em qualquer CPU.
-; Ela difere da ordem de dot_f32.ax, e os últimos bits podem ser diferentes.
+; Dot product with 64 lanes and tree reduction.
+; The sum order is fixed, so the result is reproducible on any CPU.
+; It differs from the order in dot_f32.ax, so the last bits may differ.
 (fn dot_f32_tree
   (params
     (n   u64)

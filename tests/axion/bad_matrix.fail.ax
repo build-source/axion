@@ -1,5 +1,5 @@
 ; expect-error E2012
-; Cada índice precisa da prova da sua própria dimensão.
+; Each index requires proof for its own dimension.
 (fn swapped
   (params
     (rows u64)

@@ -1,32 +1,32 @@
-name: Relatar um problema
-description: Informe um erro na linguagem ou nos materiais públicos.
+name: Report a problem
+description: Report a bug in the language or public materials.
 body:
   - type: markdown
     attributes:
-      value: "Para vulnerabilidades, consulte SECURITY.md e evite divulgar detalhes em público."
+      value: "For vulnerabilities, consult SECURITY.md and avoid posting details publicly."
   - type: input
     id: version
     attributes:
-      label: Versão do AXION
-      description: "Informe a saída de axion --version."
+      label: AXION version
+      description: "Include the output of axion --version."
     validations:
       required: true
   - type: input
     id: environment
     attributes:
-      label: Sistema operacional e arquitetura
+      label: Operating system and architecture
     validations:
       required: true
   - type: textarea
     id: reproduction
     attributes:
-      label: Como reproduzir
-      description: "Inclua o comando e um exemplo .ax mínimo. Remova segredos dos logs."
+      label: Steps to reproduce
+      description: "Include the command and a minimal .ax example. Remove secrets from logs."
     validations:
       required: true
   - type: textarea
     id: behavior
     attributes:
-      label: Resultado esperado e observado
+      label: Expected and actual behavior
     validations:
       required: true
