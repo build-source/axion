@@ -1,0 +1,12 @@
+{
+  "name": "AXION",
+  "scopeName": "source.axion",
+  "patterns": [
+    {"name":"comment.line.semicolon.axion","match":";.*$"},
+    {"name":"string.quoted.double.axion","match":"\"(?:\\\\.|[^\"\\\\])*\""},
+    {"name":"keyword.control.axion","match":"(?<=\\()(fn|params|eff|pre|ret|body|let|set|loop|reduce|idx|inv|return|import|if|then|else|while|do)\\b"},
+    {"name":"storage.type.axion","match":"\\b(u64|i64|f32|f64|bool|void|str|json|list|map|vec|slice|mat|ptr)\\b"},
+    {"name":"constant.numeric.axion","match":"-?\\b[0-9]+(\\.[0-9]+)?\\b"},
+    {"name":"constant.language.axion","match":"\\b(true|false|pure|io|alloc|ro|rw)\\b"}
+  ]
+}

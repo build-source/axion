@@ -1,0 +1,21 @@
+(fn worker
+  (params (count atomic_u64) (last (cell u64)))
+  (eff (io))
+  (ret u64)
+  (body
+    (let previous u64 (atomic_add count 1 "seq_cst"))
+    (do (cell_set last previous))
+    (return previous)))
+
+(fn main
+  (params)
+  (eff (io))
+  (ret u64)
+  (body
+    (let count atomic_u64 (atomic_new 0))
+    (let last (cell u64) (cell_new 0))
+    (let a (task u64) (task_spawn_io worker count last))
+    (let b (task u64) (task_spawn_io worker count last))
+    (let first u64 (task_await a))
+    (let second u64 (task_await b))
+    (return (atomic_load count "acquire"))))

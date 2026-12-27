@@ -1,0 +1,3 @@
+; expect-error E2003
+(fn bad (params (p (ptr (reg r) (ro) (align 3) (slice f32 n))))
+  (eff (pure)) (ret void) (body))

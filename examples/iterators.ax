@@ -1,0 +1,10 @@
+(fn twice (params (n u64)) (eff (pure)) (ret u64)
+  (body (return (mul n 2))))
+(fn even (params (n u64)) (eff (pure)) (ret bool)
+  (body (return (eq (mod n 2) 0))))
+(fn main (params) (eff (pure)) (ret (result (list u64) str))
+  (body
+    (let numbers (iter u64) (iter_range 0 6))
+    (let evens (iter u64) (iter_filter (fnref even) numbers))
+    (let doubled (iter u64) (iter_map (fnref twice) evens))
+    (return (iter_collect doubled))))

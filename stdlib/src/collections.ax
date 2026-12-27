@@ -1,0 +1,37 @@
+; Persistent collection helpers. Generic templates are specialized in this module.
+(generic (types T)
+  (fn stack_push (params (items (list T)) (value T)) (eff (pure)) (ret (list T))
+    (body (return (list_push items value)))))
+(specialize stack_push (types u64) std_stack_push_u64)
+
+(generic (types T)
+  (fn stack_pop (params (items (list T))) (eff (pure)) (ret (option (tuple T (list T))))
+    (body
+      (if (eq (list_len items) 0) (then (return (none))))
+      (let last u64 (sub (list_len items) 1))
+      (return (some (tuple (list_get items last) (list_remove items last)))))))
+(specialize stack_pop (types u64) std_stack_pop_u64)
+
+(generic (types T)
+  (fn queue_pop (params (items (list T))) (eff (pure)) (ret (option (tuple T (list T))))
+    (body
+      (if (eq (list_len items) 0) (then (return (none))))
+      (return (some (tuple (list_get items 0) (list_slice items 1 (list_len items))))))))
+(specialize queue_pop (types u64) std_queue_pop_u64)
+
+(fn std_queue_push_u64 (params (items (list u64)) (value u64)) (eff (pure)) (ret (list u64))
+  (body (return (list_push items value))))
+(fn std_deque_push_front_u64 (params (items (list u64)) (value u64)) (eff (pure)) (ret (list u64))
+  (body (return (list_prepend items value))))
+(fn std_deque_push_back_u64 (params (items (list u64)) (value u64)) (eff (pure)) (ret (list u64))
+  (body (return (list_push items value))))
+(fn std_priority_push_u64 (params (items (list u64)) (value u64)) (eff (pure)) (ret (list u64))
+  (body (return (list_sort (list_push items value)))))
+
+; String sets use ordered maps with bool values.
+(fn std_set_add (params (items (map bool)) (value str)) (eff (pure)) (ret (map bool))
+  (body (return (map_set items value true))))
+(fn std_set_remove (params (items (map bool)) (value str)) (eff (pure)) (ret (map bool))
+  (body (return (map_del items value))))
+(fn std_set_contains (params (items (map bool)) (value str)) (eff (pure)) (ret bool)
+  (body (return (map_has items value))))

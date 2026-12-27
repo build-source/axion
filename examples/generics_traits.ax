@@ -1,0 +1,30 @@
+(generic_struct Pair (types A B) (first A) (second B))
+(instantiate Pair (types u64 str) LabelledCount)
+(generic_enum Choice (types T) (Empty) (Value T))
+(instantiate Choice (types u64) CountChoice)
+
+(trait Described (describe (types Self) str))
+(impl Described LabelledCount (describe describe_count))
+
+(generic (types T)
+  (fn identity (params (value T)) (eff (pure)) (ret T)
+    (body (return value))))
+(specialize identity (types u64) identity_u64)
+
+(fn describe_count (params (count LabelledCount)) (eff (pure)) (ret str)
+  (body (return (str_concat (field count second) (str_from_u64 (field count first))))))
+
+(fn checked (params (n u64)) (eff (pure)) (ret (result u64 str))
+  (body
+    (try_let value u64 (time_parse_utc "1970-01-01T00:00:00.123Z"))
+    (return (ok (add value n)))))
+
+(fn main (params) (eff (io)) (ret u64)
+  (body
+    (let count LabelledCount (new LabelledCount (identity_u64 4) "count="))
+    (do (println (dispatch Described LabelledCount describe count)))
+    (let choice CountChoice (variant CountChoice Value 8))
+    (let n u64 (match choice (case Empty _ 0) (case Value value value)))
+    (let result (result u64 str) (checked n))
+    (do (println (str_from_u64 (match result (case Ok value value) (case Err message 0)))))
+    (return 0)))

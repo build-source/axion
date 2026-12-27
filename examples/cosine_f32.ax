@@ -1,0 +1,17 @@
+; Similaridade de cosseno entre dois vetores de qualquer comprimento.
+; As três somas têm o mesmo intervalo, então cada elemento é lido uma só vez.
+(fn cosine_f32
+  (params
+    (n u64)
+    (a (ptr (reg r0) (ro) (align 4) (slice f32 n)))
+    (b (ptr (reg r1) (ro) (align 4) (slice f32 n))))
+  (eff (pure))
+  (ret f32)
+  (body
+    (reduce ab f32 (idx i u64 0 n)
+      (fma (load_proved a i) (load_proved b i) ab))
+    (reduce aa f32 (idx i u64 0 n)
+      (fma (load_proved a i) (load_proved a i) aa))
+    (reduce bb f32 (idx i u64 0 n)
+      (fma (load_proved b i) (load_proved b i) bb))
+    (return (div ab (sqrt (mul aa bb))))))

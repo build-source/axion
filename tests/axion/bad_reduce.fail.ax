@@ -1,0 +1,7 @@
+; expect-error E2016
+(fn product
+  (params (n u64))
+  (eff (pure)) (ret u64)
+  (body
+    (reduce total u64 (idx i u64 0 n) (mul total i))
+    (return total)))

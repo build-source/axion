@@ -1,0 +1,8 @@
+; expect-error E2012
+(fn bad
+  (params (n u64) (p (ptr (reg r) (ro) (align 16) (slice f32 n))))
+  (eff (pure) (simd 4)) (ret f32)
+  (body
+    (loop (idx i u64 0 n 4) (inv true)
+      (let v (vec f32 4) (vload_proved p i)))
+    (return 0.0)))

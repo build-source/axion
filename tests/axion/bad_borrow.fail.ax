@@ -1,0 +1,8 @@
+; expect-error E2010
+(fn bad
+  (params (n u64) (p (ptr (reg r) (rw) (align 8) (slice u64 n))))
+  (eff (pure)) (ret u64)
+  (body
+    (let q (ptr (reg r) (ro) (align 8) (slice u64 n)) (borrow_ro p))
+    (let ignored void (store p 0 1))
+    (return (load q 0))))

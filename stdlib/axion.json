@@ -1,0 +1,10 @@
+{
+  "name": "axion_std",
+  "version": "0.1.0",
+  "sources": [
+    "src/math.ax",
+    "src/collections.ax",
+    "src/linalg.ax"
+  ],
+  "dependencies": {}
+}

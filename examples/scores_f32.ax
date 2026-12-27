@@ -1,0 +1,18 @@
+; Produto escalar de uma consulta com cada linha de uma matriz, como em uma
+; busca por semelhança. As linhas são divididas entre os núcleos.
+(fn scores_f32
+  (params
+    (rows u64)
+    (cols u64)
+    (matrix (ptr (reg r0) (ro) (align 4) (mat f32 rows cols)))
+    (query (ptr (reg r1) (ro) (align 4) (slice f32 cols)))
+    (scores (ptr (reg r2) (rw) (align 4) (slice f32 rows))))
+  (eff (pure))
+  (ret u64)
+  (body
+    (loop (idx r u64 0 rows 1)
+      (inv (le r rows))
+      (reduce score f32 (idx i u64 0 cols)
+        (fma (load_proved matrix r i) (load_proved query i) score))
+      (let _ void (store scores r score)))
+    (return rows)))

@@ -1,0 +1,46 @@
+; BuildDB Gateway access. Credentials are supplied by the environment.
+(fn evento_criar
+  (params (gateway str) (token str) (evento json))
+  (eff (io))
+  (ret json)
+  (body (return (builddb_insert gateway token "events" evento))))
+
+(fn evento_buscar
+  (params (gateway str) (token str) (id str))
+  (eff (io))
+  (ret json)
+  (body (return (builddb_get gateway token "events" id))))
+
+(fn evento_salvar
+  (params (gateway str) (token str) (id str) (evento json))
+  (eff (io))
+  (ret json)
+  (body (return (builddb_put gateway token "events" id evento))))
+
+(fn evento_excluir
+  (params (gateway str) (token str) (id str))
+  (eff (io))
+  (ret json)
+  (body (return (builddb_delete gateway token "events" id))))
+
+(fn evento_listar
+  (params (gateway str) (token str))
+  (eff (io))
+  (ret json)
+  (body (return (builddb_query gateway token "events" (json_parse "{\"limit\":100}")))))
+
+; Run only with an explicitly configured gateway and token.
+(fn main
+  (params)
+  (eff (io))
+  (ret u64)
+  (body
+    (let gateway str (env_get "BUILDDB_GATEWAY" ""))
+    (let token str (env_get "BUILDDB_TOKEN" ""))
+    (if (or (str_eq gateway "") (str_eq token ""))
+      (then
+        (do (println "Configure BUILDDB_GATEWAY e BUILDDB_TOKEN."))
+        (return 1)))
+    (let result json (evento_listar gateway token))
+    (do (println (json_stringify result)))
+    (return (select (json_as_bool (json_get result "ok")) 0 1))))

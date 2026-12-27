@@ -1,0 +1,21 @@
+(fn producer
+  (params (ch (channel u64)))
+  (eff (io))
+  (ret bool)
+  (body
+    (let sent bool (channel_send ch 42))
+    (do (channel_close ch))
+    (return sent)))
+
+(fn main
+  (params)
+  (eff (io))
+  (ret u64)
+  (body
+    (let ch (channel u64) (channel_new))
+    (let job (task bool) (task_spawn_io producer ch))
+    (let message (option u64) (channel_recv ch))
+    (let sent bool (task_await job))
+    (return (match message
+      (case Some value value)
+      (case None _ 0)))))

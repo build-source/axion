@@ -1,0 +1,15 @@
+(fn main
+  (params)
+  (eff (io))
+  (ret u64)
+  (body
+    (let a (tuple f64 f64) (tuple 1.0 0.0))
+    (let b (tuple f64 f64) (tuple 3.0 0.0))
+    (let xs (list (tuple f64 f64)) (list_new (tuple f64 f64)))
+    (let ys (list (tuple f64 f64)) (list_push (list_push xs a) b))
+    (let spectrum (result (list (tuple f64 f64)) str) (fft ys false))
+    (let count u64 (match spectrum
+      (case Ok values (list_len values))
+      (case Err message 0)))
+    (do (println (str_from_u64 count)))
+    (return 0)))

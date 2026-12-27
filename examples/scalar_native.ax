@@ -1,0 +1,17 @@
+(fn recurrence
+  (params (n u64) (seed u64))
+  (eff (pure))
+  (pre (le n 1000000))
+  (ret u64)
+  (body
+    (let acc u64 seed)
+    (loop (idx i u64 0 n 1)
+      (inv (le i n))
+      (set acc (add (mul acc 1664525) i)))
+    (return acc)))
+
+(fn multiply_f32
+  (params (a f32) (b f32))
+  (eff (pure))
+  (ret f32)
+  (body (return (mul a b))))

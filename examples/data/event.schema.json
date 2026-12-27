@@ -1,0 +1,10 @@
+{
+  "name": "Evento",
+  "version": 1,
+  "fields": [
+    {"name": "id", "type": "u64"},
+    {"name": "nome", "type": "str"},
+    {"name": "ativo", "type": "bool"},
+    {"name": "local", "type": "str", "optional": true}
+  ]
+}

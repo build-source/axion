@@ -1,0 +1,150 @@
+; End-to-end CRUD application test via http_dispatch and persistent JSON DB.
+
+(fn crud_test_db
+  (params)
+  (eff (io))
+  (ret str)
+  (body
+    (return (db_open "/tmp/axion_test_events_crud.db.json"))))
+
+(fn crud_create
+  (params (req json))
+  (eff (io))
+  (ret json)
+  (body
+    (let raw str (json_as_str (json_get req "body")))
+    (if (not (json_valid raw))
+      (then
+        (let err json (json_set (json_obj) "error" (json_from_str "invalid json")))
+        (return (http_json 400 err)))
+      (else
+        (let payload json (json_parse raw))
+        (let s u64 (json_as_u64 (json_get payload "start")))
+        (let e u64 (json_as_u64 (json_get payload "end")))
+        (if (not (lt s e))
+          (then
+            (let err json (json_set (json_obj) "error" (json_from_str "start must be < end")))
+            (return (http_json 400 err)))
+          (else
+            (let db str (crud_test_db))
+            (let saved json (db_insert db "events" payload))
+            (return (http_json 201 saved))))))))
+
+(fn crud_list
+  (params (req json))
+  (eff (io))
+  (ret json)
+  (body
+    (let db str (crud_test_db))
+    (return (http_json 200 (db_list db "events")))))
+
+(fn crud_get
+  (params (req json))
+  (eff (io))
+  (ret json)
+  (body
+    (let id str (json_as_str (json_get (json_get req "params") "id")))
+    (let db str (crud_test_db))
+    (let row json (db_get db "events" id))
+    (if (str_eq (json_type row) "null")
+      (then
+        (let err json (json_set (json_obj) "error" (json_from_str "not found")))
+        (return (http_json 404 err)))
+      (else (return (http_json 200 row))))))
+
+(fn crud_update
+  (params (req json))
+  (eff (io))
+  (ret json)
+  (body
+    (let id str (json_as_str (json_get (json_get req "params") "id")))
+    (let raw str (json_as_str (json_get req "body")))
+    (if (not (json_valid raw))
+      (then
+        (let err json (json_set (json_obj) "error" (json_from_str "invalid json")))
+        (return (http_json 400 err)))
+      (else
+        (let payload json (json_parse raw))
+        (let db str (crud_test_db))
+        (let updated json (db_update db "events" id payload))
+        (if (str_eq (json_type updated) "null")
+          (then
+            (let err json (json_set (json_obj) "error" (json_from_str "not found")))
+            (return (http_json 404 err)))
+          (else (return (http_json 200 updated))))))))
+
+(fn crud_delete
+  (params (req json))
+  (eff (io))
+  (ret json)
+  (body
+    (let id str (json_as_str (json_get (json_get req "params") "id")))
+    (let db str (crud_test_db))
+    (let removed bool (db_delete db "events" id))
+    (if removed
+      (then
+        (let resp json (json_set (json_obj) "deleted" (json_from_bool true)))
+        (return (http_json 200 resp)))
+      (else
+        (let err json (json_set (json_obj) "error" (json_from_str "not found")))
+        (return (http_json 404 err))))))
+
+(fn test_crud_app
+  (params)
+  (eff (io))
+  (ret bool)
+  (body
+    (let db_file str "/tmp/axion_test_events_crud.db.json")
+    (do (fs_delete db_file))
+    (let _ str (db_open db_file))
+    (let r str (http_new))
+    (do (http_route r "POST" "/events" "crud_create"))
+    (do (http_route r "GET" "/events" "crud_list"))
+    (do (http_route r "GET" "/events/:id" "crud_get"))
+    (do (http_route r "PUT" "/events/:id" "crud_update"))
+    (do (http_route r "DELETE" "/events/:id" "crud_delete"))
+
+    ; Create
+    (let bad_json json (http_dispatch r "POST" "/events" "{invalid"))
+    (let bad_time json (http_dispatch r "POST" "/events" "{\"title\":\"Bad\",\"start\":20,\"end\":10}"))
+    (let created json (http_dispatch r "POST" "/events" "{\"title\":\"Launch\",\"start\":10,\"end\":20}"))
+    (let created_body json (json_parse (json_as_str (json_get created "body"))))
+    (let id str (json_as_str (json_get created_body "id")))
+
+    ; List
+    (let listed json (http_dispatch r "GET" "/events" ""))
+    (let listed_body json (json_parse (json_as_str (json_get listed "body"))))
+
+    ; Get
+    (let fetched json (http_dispatch r "GET" (str_concat "/events/" id) ""))
+    (let fetched_body json (json_parse (json_as_str (json_get fetched "body"))))
+    (let missing json (http_dispatch r "GET" "/events/999" ""))
+
+    ; Update
+    (let updated json (http_dispatch r "PUT" (str_concat "/events/" id) "{\"title\":\"Launch v2\",\"start\":10,\"end\":30}"))
+    (let updated_body json (json_parse (json_as_str (json_get updated "body"))))
+
+    ; Delete
+    (let deleted json (http_dispatch r "DELETE" (str_concat "/events/" id) ""))
+    (let after_delete json (http_dispatch r "GET" (str_concat "/events/" id) ""))
+
+    ; Cleanup temp DB
+    (do (fs_delete db_file))
+
+    (let ok_create bool (and
+      (eq (json_as_u64 (json_get bad_json "status")) 400)
+      (eq (json_as_u64 (json_get bad_time "status")) 400)
+      (eq (json_as_u64 (json_get created "status")) 201)
+      (str_eq id "1")))
+    (let ok_read bool (and
+      (eq (json_as_u64 (json_get listed "status")) 200)
+      (eq (json_len listed_body) 1)
+      (eq (json_as_u64 (json_get fetched "status")) 200)
+      (str_eq (json_as_str (json_get fetched_body "title")) "Launch")
+      (eq (json_as_u64 (json_get missing "status")) 404)))
+    (let ok_update_del bool (and
+      (eq (json_as_u64 (json_get updated "status")) 200)
+      (str_eq (json_as_str (json_get updated_body "title")) "Launch v2")
+      (eq (json_as_u64 (json_get deleted "status")) 200)
+      (eq (json_as_u64 (json_get after_delete "status")) 404)))
+    (return (and ok_create ok_read ok_update_del))))

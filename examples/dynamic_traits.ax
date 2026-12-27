@@ -1,0 +1,20 @@
+(struct Event (title str))
+(struct Person (name str))
+(trait Labelled (label (types Self) str))
+(impl Labelled Event (label event_label))
+(impl Labelled Person (label person_label))
+
+(fn event_label (params (event Event)) (eff (pure)) (ret str)
+  (body (return (field event title))))
+(fn person_label (params (person Person)) (eff (pure)) (ret str)
+  (body (return (field person name))))
+(fn show (params (item (dyn Labelled))) (eff (pure)) (ret str)
+  (body (return (dyn_call item label))))
+
+(fn main (params) (eff (io)) (ret u64)
+  (body
+    (let event (dyn Labelled) (dyn_new Labelled Event (new Event "Encontro")))
+    (let person (dyn Labelled) (dyn_new Labelled Person (new Person "Ana")))
+    (do (println (show event)))
+    (do (println (show person)))
+    (return 0)))

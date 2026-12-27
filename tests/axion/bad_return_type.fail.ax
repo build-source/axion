@@ -1,0 +1,3 @@
+; expect-error E2008
+(fn bad (params (x bool)) (eff (pure)) (ret u64)
+  (body (return x)))

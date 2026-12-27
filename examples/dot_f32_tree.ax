@@ -1,0 +1,19 @@
+; Produto escalar com 64 lanes e soma em árvore.
+; A ordem das somas é fixa, então o resultado é reproduzível em qualquer CPU.
+; Ela difere da ordem de dot_f32.ax, e os últimos bits podem ser diferentes.
+(fn dot_f32_tree
+  (params
+    (n   u64)
+    (a   (ptr (reg r0) (ro) (align 64) (slice f32 n)))
+    (b   (ptr (reg r1) (ro) (align 64) (slice f32 n))))
+  (eff (pure) (simd 64))
+  (pre (and (eq (mod n 64) 0) (disjoint r0 r1)))
+  (ret f32)
+  (body
+    (let acc (vec f32 64) (vsplat f32 64 0.0))
+    (loop (idx i u64 0 n 64)
+      (inv (and (le i n) (eq (mod i 64) 0)))
+      (let va (vec f32 64) (vload_proved a i))
+      (let vb (vec f32 64) (vload_proved b i))
+      (set acc (vfma va vb acc)))
+    (return (vreduce_add_tree acc))))

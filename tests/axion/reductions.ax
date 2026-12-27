@@ -1,0 +1,36 @@
+(fn test_sum
+  (params) (eff (pure)) (ret bool)
+  (body
+    (reduce total u64 (idx i u64 0 101) (add total i))
+    (return (eq total 5050))))
+
+(fn test_bounds_and_variables
+  (params) (eff (pure)) (ret bool)
+  (body
+    (let scale i64 -3)
+    (let first u64 (add 2 3))
+    (reduce total i64 (idx i u64 first (mul first 2)) (add total (mul scale 2)))
+    (return (eq total -30))))
+
+(fn test_empty_range
+  (params) (eff (pure)) (ret bool)
+  (body
+    (reduce none u64 (idx i u64 9 9) (add none 1))
+    (reduce backwards u64 (idx i u64 9 3) (add backwards 1))
+    (return (and (eq none 0) (eq backwards 0)))))
+
+(fn test_wraparound
+  (params) (eff (pure)) (ret bool)
+  (body
+    (reduce total u64 (idx i u64 0 4) (add total 9223372036854775807))
+    (return (eq (add total 4) 0))))
+
+(fn test_reduction_in_a_loop
+  (params) (eff (pure)) (ret bool)
+  (body
+    (let total u64 0)
+    (loop (idx k u64 0 5 1)
+      (inv (le k 5))
+      (reduce row u64 (idx i u64 0 k) (add row (mul k i)))
+      (set total (add total row)))
+    (return (eq total 35))))

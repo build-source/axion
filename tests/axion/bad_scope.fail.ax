@@ -1,0 +1,2 @@
+; expect-error E2005
+(fn bad (params) (eff (pure)) (ret void) (body (set missing 1)))

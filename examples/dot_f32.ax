@@ -1,0 +1,18 @@
+; Produto escalar AVX-512 / NEON sem bounds-checks
+(fn dot_f32
+  (params
+    (n   u64)
+    (a   (ptr (reg r0) (ro) (align 64) (slice f32 n)))
+    (b   (ptr (reg r1) (ro) (align 64) (slice f32 n))))
+  (eff (pure) (simd 16))
+  (pre (and (eq (mod n 16) 0) (disjoint r0 r1)))
+  (ret f32)
+  (body
+    (let acc (vec f32 16) (vsplat f32 16 0.0))
+    (loop (idx i u64 0 n 16)
+      (inv (and (le i n) (eq (mod i 16) 0)))
+      (let va (vec f32 16) (vload_proved a i))
+      (let vb (vec f32 16) (vload_proved b i))
+      (set acc (vfma va vb acc)))
+    (let out f32 (vreduce_add acc))
+    (return out)))

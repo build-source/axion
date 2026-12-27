@@ -1,0 +1,26 @@
+(fn test_count
+  (params) (eff (pure)) (ret bool)
+  (body
+    (let total u64 0)
+    (loop (idx i u64 0 10 1)
+      (inv (eq total i))
+      (set total (add total 1)))
+    (return (eq total 10))))
+
+(fn test_empty_loop
+  (params) (eff (pure)) (ret bool)
+  (body
+    (let total u64 7)
+    (loop (idx i u64 0 0 1)
+      (inv (eq total 7))
+      (set total 0))
+    (return (eq total 7))))
+
+(fn test_step
+  (params) (eff (pure)) (ret bool)
+  (body
+    (let total u64 0)
+    (loop (idx i u64 0 8 2)
+      (inv (eq (mod i 2) 0))
+      (set total (add total i)))
+    (return (eq total 12))))

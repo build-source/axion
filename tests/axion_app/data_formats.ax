@@ -1,0 +1,41 @@
+; Round trips and schema errors through the public AXION data operations.
+(fn data_schema (params) (eff (pure)) (ret json)
+  (body
+    (return (json_parse "{\"name\":\"Evento\",\"version\":1,\"fields\":[{\"name\":\"id\",\"type\":\"u64\"},{\"name\":\"nome\",\"type\":\"str\"},{\"name\":\"ativo\",\"type\":\"bool\"},{\"name\":\"local\",\"type\":\"str\",\"optional\":true}]}"))))
+
+(fn test_data_cbor (params) (eff (pure)) (ret bool)
+  (body
+    (let input json (json_parse "{\"id\":42,\"nome\":\"Evento\"}"))
+    (return (match (json_to_cbor input)
+      (case Ok bytes (match (cbor_to_json bytes)
+        (case Ok restored (str_eq (json_stringify input) (json_stringify restored)))
+        (case Err diagnostic false)))
+      (case Err diagnostic false)))))
+
+(fn test_data_compact (params) (eff (pure)) (ret bool)
+  (body
+    (let schema json (data_schema))
+    (let input json (json_parse "{\"id\":42,\"nome\":\"Encontro | São Paulo\",\"ativo\":true}"))
+    (return (match (compact_encode schema input)
+      (case Ok text (match (compact_decode schema text)
+        (case Ok restored (str_eq (json_stringify input) (json_stringify restored)))
+        (case Err diagnostic false)))
+      (case Err diagnostic false)))))
+
+(fn test_data_typed_cbor (params) (eff (pure)) (ret bool)
+  (body
+    (let schema json (data_schema))
+    (let input json (json_parse "{\"id\":42,\"nome\":\"Evento\",\"ativo\":true}"))
+    (return (match (schema_encode schema input)
+      (case Ok bytes (match (schema_decode schema bytes)
+        (case Ok restored (str_eq (json_stringify input) (json_stringify restored)))
+        (case Err diagnostic false)))
+      (case Err diagnostic false)))))
+
+(fn test_data_rejects_invalid_schema_data (params) (eff (pure)) (ret bool)
+  (body
+    (let schema json (data_schema))
+    (let invalid json (json_parse "{\"id\":-1,\"nome\":\"Evento\",\"ativo\":true}"))
+    (return (match (schema_validate schema invalid)
+      (case Ok value false)
+      (case Err diagnostic (str_eq (json_as_str (json_get diagnostic "code")) "E5075"))))))

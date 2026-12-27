@@ -1,0 +1,2 @@
+; expect-error E2001
+(fn bad (params) (eff (pure) (io)) (ret void) (body))

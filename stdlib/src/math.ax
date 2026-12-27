@@ -1,0 +1,9 @@
+; Scalar math helpers. Integer arithmetic wraps at 64 bits.
+(fn std_square_u64 (params (x u64)) (eff (pure)) (ret u64)
+  (body (return (mul x x))))
+(fn std_square_i64 (params (x i64)) (eff (pure)) (ret i64)
+  (body (return (mul x x))))
+(fn std_square_f32 (params (x f32)) (eff (pure)) (ret f32)
+  (body (return (mul x x))))
+(fn std_square_f64 (params (x f64)) (eff (pure)) (ret f64)
+  (body (return (mul x x))))

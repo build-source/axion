@@ -1,0 +1,21 @@
+; Exemplo de conversão tipada e compacta com diagnósticos JSON.
+(fn roundtrip (params) (eff (pure)) (ret (result u64 json))
+  (body
+    (let schema json (json_parse "{\"name\":\"Evento\",\"version\":1,\"fields\":[{\"name\":\"id\",\"type\":\"u64\"},{\"name\":\"nome\",\"type\":\"str\"},{\"name\":\"ativo\",\"type\":\"bool\"},{\"name\":\"local\",\"type\":\"str\",\"optional\":true}]}"))
+    (let data json (json_parse "{\"id\":42,\"nome\":\"Encontro | São Paulo\",\"ativo\":true}"))
+    (try_let valid json (schema_validate schema data))
+    (try_let typed_bytes (list u64) (schema_encode schema valid))
+    (try_let typed_data json (schema_decode schema typed_bytes))
+    (try_let bytes (list u64) (json_to_cbor typed_data))
+    (try_let decoded json (cbor_to_json bytes))
+    (try_let text str (compact_encode schema decoded))
+    (try_let restored json (compact_decode schema text))
+    (return (ok (json_as_u64 (json_get restored "id"))))))
+
+(fn main (params) (eff (io)) (ret u64)
+  (body
+    (let message str (match (roundtrip)
+      (case Ok id (str_concat "Evento " (str_from_u64 id)))
+      (case Err diagnostic (json_stringify diagnostic))))
+    (do (println message))
+    (return 0)))

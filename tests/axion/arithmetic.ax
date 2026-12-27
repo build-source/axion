@@ -1,0 +1,21 @@
+(fn test_unsigned
+  (params) (eff (pure)) (ret bool)
+  (body
+    (let sum u64 (add 20 22))
+    (return (and (eq sum 42) (eq (mul sum 2) 84) (eq (mod sum 5) 2)))))
+
+(fn test_signed
+  (params) (eff (pure)) (ret bool)
+  (body
+    (let x i64 -7)
+    (return (and (eq (add x 3) -4) (eq (mod x 3) -1) (lt x 0)))))
+
+(fn test_wrapping
+  (params) (eff (pure)) (ret bool)
+  (body
+    (let x u64 0)
+    (return (eq (add (sub x 1) 1) 0))))
+
+(fn test_boolean
+  (params) (eff (pure)) (ret bool)
+  (body (return (and (not false) (or false true) (eq true true)))))

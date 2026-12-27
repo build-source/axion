@@ -1,0 +1,3 @@
+; Run with axion property examples/properties.ax add_commutes 42 1000
+(fn add_commutes (params (a u64) (b u64)) (eff (pure)) (ret bool)
+  (body (return (eq (add a b) (add b a)))))

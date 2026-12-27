@@ -1,0 +1,19 @@
+{
+  "name": "axion-language",
+  "displayName": "AXION Language",
+  "version": "0.2.0",
+  "publisher": "build-source",
+  "engines": { "vscode": "^1.85.0" },
+  "categories": ["Programming Languages"],
+  "main": "./extension.js",
+  "activationEvents": ["onLanguage:axion"],
+  "contributes": {
+    "languages": [{"id":"axion","aliases":["AXION"],"extensions":[".ax"],"configuration":"./language-configuration.json"}],
+    "grammars": [{"language":"axion","scopeName":"source.axion","path":"./syntaxes/axion.tmLanguage.json"}],
+    "configuration": {
+      "title": "AXION",
+      "properties": {"axion.serverPath":{"type":"string","default":"axion-lsp","description":"Path to the AXION language server executable."}}
+    }
+  },
+  "dependencies": { "vscode-languageclient": "^9.0.1" }
+}

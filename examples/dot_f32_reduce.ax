@@ -1,0 +1,13 @@
+; AXION: dot product of any length in the standard order. The compiler may use
+; vectors and several cores, because neither changes a single bit.
+(fn dot_f32_reduce
+  (params
+    (n u64)
+    (a (ptr (reg r0) (ro) (align 4) (slice f32 n)))
+    (b (ptr (reg r1) (ro) (align 4) (slice f32 n))))
+  (eff (pure))
+  (ret f32)
+  (body
+    (reduce acc f32 (idx i u64 0 n)
+      (fma (load_proved a i) (load_proved b i) acc))
+    (return acc)))

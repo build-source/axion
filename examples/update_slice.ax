@@ -1,0 +1,7 @@
+(fn update
+  (params (n u64) (p (ptr (reg r) (rw) (align 4) (slice f32 n))))
+  (eff (pure)) (ret f32)
+  (body
+    (let q (ptr (reg r) (rw) (align 4) (slice f32 n)) (borrow_rw p))
+    (let ignored void (store q 0 5.0))
+    (return (load q 0))))

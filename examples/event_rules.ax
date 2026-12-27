@@ -1,0 +1,6 @@
+; Business rule: an event ends strictly after it starts.
+(fn event_time_valid
+  (params (start u64) (end u64))
+  (eff (pure))
+  (ret bool)
+  (body (return (lt start end))))

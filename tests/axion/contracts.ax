@@ -1,0 +1,3 @@
+(fn test_precondition
+  (params) (eff (pure)) (pre (eq 1 1)) (ret bool)
+  (body (return true)))

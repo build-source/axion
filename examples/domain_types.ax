@@ -1,0 +1,31 @@
+(struct Event (id u64) (title str))
+(enum Outcome (Accepted Event) (Rejected str) (Pending))
+
+(fn describe
+  (params (outcome Outcome))
+  (eff (pure))
+  (ret str)
+  (body
+    (return (match outcome
+      (case Accepted event (field event title))
+      (case Rejected reason reason)
+      (case Pending _ "pending")))))
+
+(fn main
+  (params)
+  (eff (io))
+  (ret u64)
+  (body
+    (let event Event (new Event 1 "Conferencia"))
+    (let updated Event (with event title "Encontro"))
+    (let outcome Outcome (variant Outcome Accepted updated))
+    (do (println (describe outcome)))
+    (let answer (result u64 str) (ok (field updated id)))
+    (let number u64 (match answer
+      (case Ok value value)
+      (case Err message 0)))
+    (let optional (option u64) (some number))
+    (do (println (str_from_u64 (match optional
+      (case Some value value)
+      (case None _ 0)))))
+    (return 0)))

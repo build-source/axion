@@ -1,0 +1,15 @@
+; expect-error E2012
+; Cada índice precisa da prova da sua própria dimensão.
+(fn swapped
+  (params
+    (rows u64)
+    (cols u64)
+    (matrix (ptr (reg r) (ro) (align 4) (mat f32 rows cols))))
+  (eff (pure))
+  (ret f32)
+  (body
+    (let last f32 0.0)
+    (loop (idx r u64 0 rows 1)
+      (loop (idx c u64 0 cols 1)
+        (set last (load_proved matrix c r))))
+    (return last)))

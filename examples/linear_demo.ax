@@ -1,0 +1,11 @@
+; Soma simples com efeito puro e contrato explícito
+(fn add_u64
+  (params
+    (x u64)
+    (y u64))
+  (eff (pure))
+  (pre (lt x 1000000))
+  (ret u64)
+  (body
+    (let sum u64 (add x y))
+    (return sum)))
