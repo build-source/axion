@@ -37,3 +37,13 @@ axion test tests/axion_app
 ## Como contribuir
 
 Relate problemas e proponha recursos nas [issues](https://github.com/build-source/axion/issues). Para alterações em documentação, exemplos e outros materiais públicos, envie um pull request. Consulte o [guia de contribuição](CONTRIBUTING.md) para conhecer o processo de revisão e a forma de propor mudanças no compilador.
+
+## Apoie o AXION ☕
+
+Se o AXION ajudou você e quiser apoiar o desenvolvimento da linguagem, envie uma contribuição voluntária pelo Pix. Qualquer valor é bem-vindo. Obrigado pelo apoio!
+
+Chave Pix (aleatória)
+
+```text
+4615319d-c7e4-4d3d-a35a-adaff6cdb2f2
+```
