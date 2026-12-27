@@ -61,9 +61,11 @@ Relate problemas e proponha recursos nas [issues](https://github.com/build-sourc
 
 ## Apoie o AXION ☕
 
-Se o AXION ajudou você e quiser apoiar o desenvolvimento da linguagem, envie uma contribuição voluntária pelo Pix. Qualquer valor é bem-vindo. Obrigado pelo apoio!
+Se o AXION ajudou você e quiser apoiar o desenvolvimento da linguagem, envie uma contribuição voluntária pelo Pix ou pela Wise. Qualquer valor é bem-vindo. Obrigado pelo apoio!
 
-[Apoiar pelo Nubank](https://nubank.com.br/cobrar/5w6zr/6b3130bd-aed9-43d2-9000-539f5e5eeb20)
+[Apoiar via](https://nubank.com.br/cobrar/5w6zr/6b3130bd-aed9-43d2-9000-539f5e5eeb20) PIX
+
+[Apoiar via Wise](https://wise.com/pay/me/claudineid57)
 
 Ou copie a chave Pix (aleatória)
 
