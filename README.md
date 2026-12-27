@@ -64,7 +64,7 @@ Report bugs and propose features in [Issues](https://github.com/build-source/axi
 
 If AXION is useful to you, you can support its development voluntarily. Brazilian supporters can contribute via Pix, and international supporters can use Wise.
 
-[Support via](https://nubank.com.br/cobrar/5w6zr/6b3130bd-aed9-43d2-9000-539f5e5eeb20) PIX
+[Support via PIX](https://nubank.com.br/cobrar/5w6zr/6b3130bd-aed9-43d2-9000-539f5e5eeb20)
 
 [Support via Wise](https://wise.com/pay/me/claudineid57)
 
