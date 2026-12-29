@@ -1,0 +1,9 @@
+; Independent activation function for each input row.
+(fn positive (params (x f32)) (eff (pure)) (ret bool)
+  (body (return (gt x 0.0))))
+
+(fn square (params (x f32)) (eff (pure)) (ret f32)
+  (body (return (mul x x))))
+
+(fn relu_squared (params (x f32)) (eff (pure)) (ret f32)
+  (body (return (select (positive x) (square x) 0.0))))

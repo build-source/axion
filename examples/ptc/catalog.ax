@@ -1,0 +1,26 @@
+; Local catalog lookup. The host decides whether the tool is authorized.
+(fn summarize
+  (params (ids (list u64)))
+  (eff (io))
+  (ret (result u64 json))
+  (body
+    (let i u64 0)
+    (let state (result u64 json) (ok 0))
+    (while (lt i (list_len ids))
+      (set state
+        (match state
+          (case Ok total
+            (match (tool_call "local.lookup" (list_get ids i))
+              (case Ok price (ok (add total (select (ge price 20) price 0))))
+              (case Err failure (err failure))))
+          (case Err failure (err failure))))
+      (set i (add i 1)))
+    (return state)))
+
+(fn main
+  (params)
+  (eff (io))
+  (ret (result u64 json))
+  (body
+    (let ids (list u64) (list_push (list_push (list_push (list_new u64) 1) 2) 3))
+    (return (summarize ids))))

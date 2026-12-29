@@ -1,0 +1,3 @@
+; Independent vector operation applied once per input row.
+(fn axpy (params (a f32) (x f32) (y f32)) (eff (pure)) (ret f32)
+  (body (return (fma a x y))))

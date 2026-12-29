@@ -1,13 +1,13 @@
 ---
 name: axion-language
-description: Develop, organize, review, and test complete AXION v0.4 programs and applications, including CLIs, HTTP CRUD APIs, persistent JSON databases, numerical kernels, and Z3-verifiable rules. Use when the context already identifies AXION, even if the request does not mention .ax.
+description: Develop, organize, review, and test complete AXION v0.5 programs and applications, including CLIs, HTTP CRUD APIs, persistent JSON databases, numerical kernels, and Z3-verifiable rules. Use when the context already identifies AXION, even if the request does not mention .ax.
 ---
 
 [Português (Brasil)](SKILL.pt-BR.md)
 
-# AXION Development (v0.4)
+# AXION Development (v0.5)
 
-AXION v0.4 is a standalone programming language with native strings (`str`), JSON (`json`), typed collections (`(list T)`, `(map T)`), control flow (`if`, `while`, `do`), modules through `import`, persistent JSON databases (`db_*`), file and console I/O (`fs_*`, `print`, `println`, `env_get`, `args_*`), an embedded HTTP/1.1 server (`http_new`, `http_route`, `http_listen`, `http_dispatch`), SIMD numerical kernels, and SMT verification with Z3.
+AXION v0.5 is a standalone programming language with native strings (`str`), JSON (`json`), typed collections (`(list T)`, `(map T)`), control flow (`if`, `while`, `do`), modules through `import`, persistent JSON databases (`db_*`), file and console I/O (`fs_*`, `print`, `println`, `env_get`, `args_*`), an embedded HTTP/1.1 server (`http_new`, `http_route`, `http_listen`, `http_dispatch`), SIMD numerical kernels, and SMT verification with Z3.
 
 ## Application files
 
@@ -29,7 +29,7 @@ Identify inputs, outputs, invariants, effects (`(eff (pure))` versus `(eff (io))
 
 ## Implementation and validation
 
-1. Inspect existing sources and configuration. Call `axion_spec` through MCP for the v0.4 grammar and guides. Read the [programming guide](references/language.md) and [full specification](references/specification.md) for syntax and semantics.
+1. Inspect existing sources and configuration. Call `axion_spec` through MCP for the v0.5 grammar and guides. Read the [programming guide](references/language.md) and [full specification](references/specification.md) for syntax and semantics.
 2. Write canonical forms with typed parameters, effects, and return types. Use `let` for intermediate steps (ANF), `(let _ void ...)` or `(do ...)` to sequence effects, and `(if cond (then ...) (else ...))` or `(while cond ...)` for control flow.
 3. Send each complete module to `axion_check` with `{"code": "<AXION source>"}`. Fix structured diagnostics and repeat until `"ok": true`.
 4. For pure domain rules and numerical kernels, use `axion_verify` with `{"code": "<source>", "logic": "QF_BV"}`. Inspect `ok`, diagnostics, and counterexamples. `QF_LIA` restricts multiplication and modulo. Do not claim a proof when Z3 is unavailable or the result is inconclusive.
@@ -40,4 +40,4 @@ Identify inputs, outputs, invariants, effects (`(eff (pure))` versus `(eff (io))
    - `axion test tests/axion_app` runs application tests, including HTTP tests via `http_dispatch`.
 6. Report the delivered `.ax` files, commands actually run, and their results in the user's language.
 
-Never invent syntax or builtins outside the official v0.4 specification.
+Never invent syntax or builtins outside the official v0.5 specification.

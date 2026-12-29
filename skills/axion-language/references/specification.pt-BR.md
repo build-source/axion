@@ -1,4 +1,4 @@
-# Especificação Oficial da Linguagem AXION (v0.3)
+# Especificação Oficial da Linguagem AXION (v0.5)
 
 [English](https://github.com/build-source/axion/blob/main/docs/AXION_SPEC.md)
 
@@ -20,8 +20,8 @@ module      ::= import_decl* data_decl* (trait_decl | impl_decl)*
                 (const_decl | macro_decl)* (generic_decl | specialize_decl)* fn_decl*
 import_decl ::= '(' 'import' STRING ')'
 data_decl   ::= '(' 'type' IDENT type ')'
-              | '(' 'struct' IDENT field+ ')'
-              | '(' 'enum' IDENT variant+ ')'
+              | '(' ('struct' | 'affine_struct') IDENT field+ ')'
+              | '(' ('enum' | 'affine_enum') IDENT variant+ ')'
               | '(' ('generic_struct' | 'generic_enum') IDENT type_params member+ ')'
               | '(' 'instantiate' IDENT type_args IDENT ')'
 field       ::= '(' IDENT type ')'
@@ -29,11 +29,16 @@ variant     ::= '(' IDENT type? ')'
 member      ::= '(' IDENT type? ')'
 type_params ::= '(' 'types' IDENT+ ')'
 type_args   ::= '(' 'types' type+ ')'
-trait_decl  ::= '(' 'trait' IDENT ('(' IDENT type_args type ')')+ ')'
-impl_decl   ::= '(' 'impl' IDENT type ('(' IDENT IDENT ')')+ ')'
+trait_decl  ::= '(' 'trait' IDENT (associated_decl | method_decl)+ ')'
+associated_decl ::= '(' 'assoc' IDENT ')'
+method_decl ::= '(' IDENT type_args type ')'
+impl_decl   ::= '(' 'impl' IDENT type (associated_impl | method_impl)+ ')'
+associated_impl ::= '(' 'assoc' IDENT type ')'
+method_impl ::= '(' IDENT IDENT ')'
 const_decl  ::= '(' 'const' IDENT expr ')'
 macro_decl  ::= '(' 'macro' IDENT '(' 'params' IDENT* ')' expr ')'
-generic_decl ::= '(' 'generic' type_params fn_decl ')'
+generic_decl ::= '(' 'generic' type_params bounds? fn_decl ')'
+bounds      ::= '(' 'bounds' ('(' IDENT IDENT ')')+ ')'
 specialize_decl ::= '(' 'specialize' IDENT type_args IDENT ')'
 fn_decl     ::= '(' 'fn' IDENT params effects pre? ret post? body ')'
 params      ::= '(' 'params' param* ')'
@@ -47,8 +52,9 @@ post        ::= '(' 'post' expr ')'
 body        ::= '(' 'body' stmt* ')'
 
 type        ::= scalar | narrow | IDENT | 'str' | 'json' | 'bigint' | 'atomic_u64'
+              | '(' 'assoc' IDENT ')' | '(' 'project' IDENT type IDENT ')'
               | '(' ('list' | 'map' | 'option' | 'task' | 'channel' | 'cell' | 'box' | 'iter') type ')'
-              | '(' 'dyn' IDENT ')'
+              | '(' 'dyn' IDENT associated_impl* ')'
               | '(' 'result' type type ')'
               | '(' 'tuple' type+ ')'
               | '(' 'fn_type' type_args type ')'  (* zero parameters also allowed *)
@@ -56,6 +62,7 @@ type        ::= scalar | narrow | IDENT | 'str' | 'json' | 'bigint' | 'atomic_u6
               | '(' 'slice' scalar IDENT ')'
               | '(' 'mat' scalar IDENT IDENT ')'
               | '(' 'ptr' '(' 'reg' IDENT ')' perm '(' 'align' UINT32 ')' type ')'
+              | '(' 'ref' '(' 'reg' IDENT ')' '(' ('ro' | 'rw') ')' type ')'
 scalar      ::= 'u64' | 'i64' | 'f32' | 'f64' | 'bool' | 'void'
 narrow      ::= 'i8' | 'i16' | 'i32' | 'u8' | 'u16' | 'u32'
 perm        ::= '(' ('ro' | 'rw') ')' | '(' 'frac' UINT32 UINT32 ')'
@@ -143,15 +150,102 @@ Uma slice é modelada por endereço e comprimento. As condições verificadas pe
 
 Em `reduce`, cada termo é verificado para um índice arbitrário do intervalo e a soma é um valor arbitrário.
 
-O conteúdo das slices e matrizes, os valores de ponto flutuante e os vetores são arbitrários na prova. Uma comparação de ponto flutuante pode ter qualquer resultado. Contratos não podem conter esses valores, leituras de memória ou chamadas. Uma aprovação garante os contratos inteiros e booleanos, os laços e os limites de memória, e não a correção numérica do resultado.
+Leituras escalares em slices ou matrizes de entrada imutáveis são relacionadas quando endereço, dimensões e índices coincidem. O verificador retém as primeiras 64 leituras para esse fim. Até 64 escritas recentes no mesmo slice são relacionadas às leituras posteriores em um bloco linear. Chamadas e desvios descartam esse histórico. Os demais conteúdos de slices graváveis permanecem arbitrários na prova. QF_BV modela splats, leituras vetoriais, multiplicação e soma fundidas e as duas ordens de redução. QF_LIA também modela faixas inteiras, leituras e reduções vetoriais. A aritmética vetorial de ponto flutuante em QF_LIA permanece conservadora. Comparações escalares f32/f64 seguem a ordenação IEEE-754, incluindo NaNs e zeros com sinal. Em QF_BV, add, sub, mul, div, sqrt e fma escalares seguem o arredondamento IEEE-754. Os bits de payload de NaN permanecem arbitrários. QF_BV também modela conversões numéricas, incluindo truncamento saturado de float para inteiro. Aritmética e conversões de float em QF_LIA permanecem conservadoras. Caixas acíclicas são modeladas pelo conteúdo. Tipos recursivos continuam sem suporte. Contratos podem usar operações escalares de ponto flutuante modeladas. Presença e tamanho de coleções podem ser modelados, e leituras e chamadas não suportadas são rejeitadas. Uma aprovação garante os contratos modelados, os laços e os limites de memória, e não a correção numérica da aritmética de ponto flutuante.
 
-Tipos e operações fora desse subconjunto geram diagnóstico de recurso não suportado (por exemplo, regras de domínio puras sobre `u64`/`i64`/`bool` são verificadas diretamente enquanto handlers de `io`/`json`/`str`/`http` são validados por `axion-typeck` e testes executáveis). Um resultado desconhecido do solver ou uma falha de execução impede a aprovação.
+Tipos e operações fora desse subconjunto geram diagnóstico de recurso não suportado (por exemplo, regras de domínio puras sobre `u64`/`i64`/`bool` são verificadas diretamente enquanto handlers de `io`/`json`/`str`/`http` são validados por `axion-typeck` e testes executáveis). Valores `struct`/`affine_struct` e `Type::Tuple` escalares achatados (`RefStep::Field | TupleIndex`, `Shape::Tuple`, `Value::Tuple` cobrindo tuplas de 1 elemento, múltiplos elementos, aninhadas e layouts struct↔tupla; tuplas vazias rejeitadas com `E3002`; `new`, `field`, `with`, `move`, `select`, `post`, contraexemplos e `scalar_leaves` em `prove_while_progress`) são codificados sem `declare-datatype` e verificam em `QF_BV` e `QF_LIA`. `axion-verify` suporta parâmetros `Type::Ref` locais e interprocedurais (`ro`/`rw`, escalares, structs escalares achatadas e tuplas de layout fixo; raízes sintéticas `@ref:{name}`, semântica de snapshot de entrada `post_env`+`post_refs` para `(deref r)` em `post`, argumentos de chamada da esquerda para a direita, disjunção defensiva `ref_paths_overlap` `E3002`, `f.pre` checado com `refs`/`call_regions` trocados, `f.post` assumido contra o ambiente pré-chamada preservando `Ro` e campos irmãos ao aplicar havoc conservador em `Rw` via `fn_may_mutate_rw_param` transitivo, chamadas `void` de usuário em `Stmt::Do`/`(let _ void ...)`, múltiplos descartes `(let _ T ...)` sem sombreamento, `assigned()`/`assigned_expr` recursivo no alvo de `deref_set` e em args `Rw` em laços/ramos/expressões, `resolve_ref_root(module, ...)`, `invalidate_synth_refs` compatível com NLL e fatos de caminho protegidos nos ramos de `If`). `axion-verify` também suporta funções que retornam `Type::Ref` (`ro`/`rw`) com `supported_return_type`, `ReturnExpect`, `@ref:param` de entrada vs `@ref:result` de retorno em `post`, `RefReturnSummary { Exact, Origins }`, `infer_ref_return_summary` (profundidade 128 + guarda de ciclo; origens `Rw` condicionais aceitam escritas condicionadas e atualização conservadora após chamadas. Todas as origens possíveis permanecem emprestadas. Aliases afetados por uma escrita são invalidados), `resolve_ref_alias_mut`, `hint_ref_shape` e `Verifier::call_ref`, enquanto rejeita retornos de ref local/composta/`Frac`/aninhada/recursiva de cauda, chamadas retornando ref em contratos, `Permission::Frac`, referências aninhadas, `Enum`/`Option`/`Result`/`match`/`try_let`, chamadas `rw`-ref em `and`/`or` `args[1..]` ou `while.cond` e impls `Drop` impuras ou não escalares com `E3002`. Pré-condições de `Drop` geram obrigações nos pontos de descarte (fail-closed). A codificação achatada de enums (sem `declare-datatype`, compatível com `QF_BV` e `QF_LIA`) suporta `Option` (`0=Some, 1=None`), `Result` (`0=Ok, 1=Err`) e `Enum` nomeado (`0..n-1`) via `EnumKind { Option, Result, Named(String) }`, `Shape::Enum` e `Value::Enum`, rejeitando enums vazios e nomes de variante duplicados (`E3002`). `tag_variants` fornece nomes legíveis de variantes nos contraexemplos, `default_value` preenche slots inativos, `eq_constraints` condicionais (`(=> (= ta i) ...)`) evitam que payloads inativos restrinjam excessivamente `break`/`merge_loop_exits`, e `prove_while_progress` achata `scalar_leaves` de enums. Construtores (`some`/`none`/`ok`/`err`/`variant`), `hint_shape_in` (vínculos virtuais de payload de braço para `Option<i64>`), `parse_match_arms` exaustivo ordenado canonicamente por `vidx`, `eval_match_value` (modos contrato e instrução com `slices`/`refs` salvos/restaurados, `merge_if_value` N-vias, `invalidate_synth_refs`, fatos de caminho protegidos por ramo), `eval_void_expr`/`eval_match_void` (`Stmt::Do` e `let _ void`), e `assigned_expr`/`expr_has_rw_ref_call`/`expr_mutates` cobrem `match` e `deref_set` (`infer_ref_return_summary::walk_stmts` rejeita `TryLet`). `Stmt::TryLet` verifica `self.function.post` no ramo `Err` (`result` usa `ret_ok_shape`) e vincula `ok_payload` no ramo `Ok`. Structs e enums `Drop` puras e sem pré-condição (`TypeDecl::Struct`/`TypeDecl::Enum` passando em `shape_of_type`, `drop(self: T) -> void` válido, `eff (pure)`, `pre == None`) são aceitas com arestas implícitas `Drop` adicionadas a `recursive_components` (`collect_drop_fns_for_type` recursivo em `Type::Tuple`/`Option`/`Result`/`Enum`, e `stmt_drops` percorrendo construtores e escrutínios/braços de `match` para detecção de ciclos `E3008`); campos `Drop` não suportados continuam rejeitados com `E3002`. O verificador também verifica pré-condições de destrutores suportados e modela efeitos de I/O conservadoramente. Um resultado desconhecido do solver ou uma falha de execução impede a aprovação.
 
 ## 7. Tipos, regiões e empréstimos lexicais
 
-O verificador resolve operações escalares, vetoriais e chamadas puras por assinatura. Nomes reservados para operações internas são rejeitados. Ciclos de chamadas são aceitos quando todas as arestas do ciclo são chamadas finais sem pós-condições pendentes. Chamadas aceitam argumentos de valor (escalares, `str`, `json`, `(list T)`, `(map T)`) e ponteiros `ro` ou `rw` para slices ou matrizes, com retorno de valor. O argumento ponteiro deve ser uma variável disponível, com permissão compatível, alinhamento suficiente e dimensões correspondentes aos argumentos de comprimento. Para passar um proprietário `rw` a um parâmetro `ro`, crie antes um empréstimo `borrow_ro`. Argumentos exclusivos não podem ter empréstimos ativos nem compartilhar região com outro argumento ponteiro da chamada. A ABI verifica sobreposição dos intervalos exclusivos na entrada da função. As pré-condições de chamadas devem ser verificadas na execução ou provadas antes de eliminar a checagem.
+O verificador resolve operações escalares, vetoriais e chamadas puras por assinatura. Nomes reservados para operações internas são rejeitados. Ciclos diretos de chamadas são aceitos com limites de profundidade para chamadas não finais. Chamadas por traits dinâmicas têm profundidade limitada. Ciclos por valores de função, tarefas, chamadas assíncronas e destruição implícita usam limites de execução. Chamadas aceitam argumentos de valor (escalares, `str`, `json`, `(list T)`, `(map T)`) e ponteiros `ro` ou `rw` para slices ou matrizes, com retorno de valor. O argumento ponteiro deve ser uma variável disponível, com permissão compatível, alinhamento suficiente e dimensões correspondentes aos argumentos de comprimento. Para passar um proprietário `rw` a um parâmetro `ro`, crie antes um empréstimo `borrow_ro`. Argumentos exclusivos não podem ter empréstimos ativos nem compartilhar região com outro argumento ponteiro da chamada. A ABI verifica sobreposição dos intervalos exclusivos na entrada da função. As pré-condições de chamadas devem ser verificadas na execução ou provadas antes de eliminar a checagem.
 
-Um ponteiro pode ser transferido com `(let q <tipo> (move p))`. Após a transferência, `p` fica indisponível. Um empréstimo usa `(borrow_ro p)` ou `(borrow_rw p)` na inicialização de uma variável de tipo ponteiro. O tipo de destino preserva região, alinhamento e tipo do elemento. Empréstimos somente leitura podem coexistir. Um empréstimo exclusivo exige permissão `rw` e bloqueia o acesso pelo proprietário. Um proprietário com empréstimos compartilhados não pode ser escrito ou transferido. Empréstimos locais não podem ser movidos ou reemprestados. Funções puras podem retornar visões de parâmetros nas condições da seção 33. O empréstimo local dura até o encerramento explícito ou o fim do bloco de declaração. Movimentos em laços e reatribuição de ponteiros são rejeitados conservadoramente.
+Um ponteiro pode ser transferido com `(let q <tipo> (move p))`. Após a transferência, `p` fica indisponível. Um empréstimo usa `(borrow_ro p)` ou `(borrow_rw p)` na inicialização de uma variável de tipo ponteiro. O tipo de destino preserva região, alinhamento e tipo do elemento. Empréstimos somente leitura podem coexistir. Um empréstimo exclusivo exige permissão `rw` e bloqueia o acesso pelo proprietário. Um proprietário com empréstimos compartilhados não pode ser escrito ou transferido. Empréstimos locais não podem ser movidos. Reempréstimos com permissões compatíveis são permitidos. O empréstimo original permanece ativo até o encerramento dos descendentes, e um reempréstimo exclusivo bloqueia o acesso pelo original. Funções puras podem retornar visões de parâmetros nas condições da seção 33. O empréstimo termina após a última instrução do bloco de declaração que o menciona (com liberação NLL sensível a ramos em `if`/`else`) ou no encerramento explícito quando permitido. Menções em laços mantêm o empréstimo até o fim do laço envolvente. Movimentos de valores criados na própria iteração são permitidos. Movimentos de valores capturados pelo laço e reatribuição de ponteiros são rejeitados conservadoramente.
+
+Para parâmetros e vínculos de valor, `(move x)` funciona em posições de
+expressão arbitrárias (chamadas aninhadas, builtins, construtores, closures,
+`try_let`, braços de `match` e condições) com checagem de linearidade da
+esquerda para a direita. Um vínculo movido pode ser reinicializado com `set`,
+incluindo reinicialização definida sensível a ramos em `if`; a leitura antes da
+reinicialização é rejeitada. Caminhos sem fallthrough de `break`/`continue` e
+movimentos em `return` dentro de laços são rastreados explicitamente. Cópias
+implícitas de valor continuam permitidas para tipos de valor gerais por
+compatibilidade retroativa; tipos nominais opt-in non-`Copy` (`affine_struct` /
+`affine_enum`) e tipos com `Drop` são move-only conforme a seção 15.
+
+Empréstimos de valor e lifetimes interprocedurais usam
+`(ref (reg <lt>) (ro|rw) <tipo>)`. `Permission::Frac`, `Type::Void`, `Slice` e
+`Mat` como tipo interno são rejeitados com `E2007`, e `Type::Ref` é proibido em
+contêineres, agregados, tipos nominais e closures (`E2007`). Os builtins
+suportados são `(ref_ro <place>)`, `(ref_rw <place>)`, `(deref <ref>)`,
+`(deref_set <rw_ref> <val>)`, `(ref_field <ref> <field>)` e
+`(ref_tuple_get <ref> <idx>)`; o encerramento explícito reutiliza
+`(do (end_borrow r))`. Os empréstimos de `Type::Ref` são sensíveis a caminho
+(`FieldStep` rastreados no multiconjunto `active_loans`): empréstimos disjuntos
+por campo e tupla (como `(ref_rw (field p x))` e `(ref_rw (field p y))`,
+aninhados `r.origin.x` / `r.origin.y`, `tuple_get` disjunto, reempréstimos
+disjuntos `ref_field` a partir de `rp: (ref (reg a) (rw) Point)` e passagem de
+duas referências `rw` disjuntas para um auxiliar de 2 argumentos como `swap`)
+são aceitos, e ler um campo irmão disjunto enquanto outro campo está emprestado
+com `ref_rw` é permitido. Caminhos com prefixo sobreposto (`p` vs `p.x`, `p.x`
+duplicado, `(deref rp)`/`(deref_set rp ...)` enquanto `rp.x` está emprestado,
+`set p` ou mover um campo emprestado) falham com `E2010`. A inferência NLL nas
+fronteiras de instrução e a liberação de empréstimos sensível a ramos
+(`if`/`else`) tratam empréstimos por caminho automaticamente. Referências `ro`
+são `Copy`; referências `rw` são move-only (podendo ser reemprestadas via
+`ref_ro`/`ref_rw`). Conflitos de empréstimo e uso após movimento falham com
+`E2010`. Funções que retornam `(ref (reg L) ...)` devem derivar a referência
+exclusivamente de parâmetros de entrada `(ref (reg L) ...)`: retornar referência
+local pendente ou `rw` de múltiplas origens falha com `E2010`, enquanto um
+retorno `ro` mantém todas as origens emprestadas no chamador até o fim da
+referência retornada. No interpretador, `Type::Ref` usa `Arc<RwLock<Value>>`
+(`Send + Sync`) com isolamento por snapshot profundo em `post_env`. C nativo
+(GC gerenciado e `--no-gc`) rebaixa `Type::Ref` e todos os builtins de
+referência usando `AxRef` seguro sob strict aliasing (`typedef void *AxRef;`,
+leituras/escritas com `memcpy`), descompartilhamento COW preguiçoso por caminho
+(`AxRecord.shared` + `ax_unshare_k{id}` preservando empréstimos disjuntos e
+isolando cópias de valor), enraizamento `AX_ROOT` de ponteiros interiores no GC
+gerenciado, marcação em `ax_scope_sweep` sob `--no-gc` para
+`*r`/`rw_ref_params`/referências externas mutadas em laço/`Stmt::Reduce`,
+`Drop` na sobrescrita por `deref_set` (novo valor escrito antes de destruir o
+antigo) e isolamento por snapshot em `post`. Tipos `TypeDecl::Struct`
+acíclicos, sem `Drop`, com campos escalares ou structs inline e tamanho com
+padding C `<= 24` bytes são armazenados sem caixa inline em `AxCell.raw[3]`
+(`sizeof(AxCell) == 24` em 64 bits, `typedef struct { ... } AxStruct_{id};` com
+`_Static_assert`, `uint8_t _empty;` para structs de 0 campos e
+`ax_pack_s{id}`/`ax_unpack_s{id}` topológicos via `memcpy`), com
+`needs_mark = false`, `is_record = false`, zero
+`AX_ROOT`/`AxRecord.shared`/`ax_unshare_k` e referências diretas `&local_slot` /
+`offsetof`. O Cranelift rebaixa `Type::Ref` em funções não-entrada (`Ro|Rw`,
+escalares, `qualify_struct` e `qualify_tuple` de layout fixo, `type_words = 1`,
+args/retorno extra em `dyn_call` e `ref_tuple_get` com `E5006` para índice
+inválido/fora dos limites), WASI rebaixa `Type::Ref` (`Ro|Rw` em
+`wasi_supported_type_inner`, incluindo `ref_tuple_get`, com
+`wasi_records::clone_record()` e clonagem profunda dirigida por tipo em 5
+fronteiras; WASM não-WASI e funções de entrada WASI seguem rejeitando
+`Type::Ref`) e `axion-verify` suporta `Type::Tuple`, `ref_tuple_get`,
+parâmetros `Type::Ref` locais e interprocedurais, funções que retornam
+`Type::Ref` (`ro`/`rw`, `RefReturnSummary { Exact, Origins }`,
+`fn_may_mutate_rw_param` conservador, `@ref:param` de entrada vs `@ref:result`
+de retorno em `post`), ADTs achatados `Option`/`Result`/`Enum`, `match`,
+`Stmt::TryLet` e structs e enums `Drop` suportados recursivos em
+`Type::Tuple`/`Option`/`Result`/`Enum` para `E3008` (tuplas vazias, enums
+vazios, nomes de variante duplicados, retornos de ref
+local/composta/`Frac`/aninhada/recursiva de cauda, origens `Rw` não suportadas,
+chamadas retornando ref em contratos e campos `Drop` não suportados seguem rejeitados com `E3002`).
+
+Handles de tarefa `(task T)` são valores afins move-only: `task_await` consome
+o handle, enquanto `task_cancel` apenas observa sem consumir (portanto
+`(do (task_cancel job)) (return (task_await job))` é válido). Copiar
+implicitamente um handle `(task T)` é rejeitado com `E2010`, enquanto descartar
+um handle não aguardado continua válido conforme a seção 17. `Future`,
+`Channel`, `Cell` e `AtomicU64` mantêm sua semântica atual.
+
+Movimentos parciais por campo são suportados via `(move (field x a))` e
+`(move (tuple_get t 0))`, incluindo caminhos aninhados. Após mover um campo ou
+elemento, os campos irmãos não movidos permanecem legíveis, enquanto ler um
+valor movido ou parcialmente movido ou mover o mesmo caminho novamente é
+rejeitado com `E2010`. `(with x f new_val)` reconstrói uma struct quando apenas
+o campo `f` foi movido, e `set` reinicializa integralmente um vínculo movido
+ou parcialmente movido (com junção por união em ramos/`match`). O valor antigo de um campo destrutível é descartado após avaliar a substituição. Um campo movido não mantém obrigação de destruição.
 
 Regiões com permissão exclusiva ou fracionária não podem aparecer em mais de um parâmetro ponteiro. Regiões distintas representam memória não sobreposta e essa condição deve ser garantida pelo chamador. Uma permissão fracionária deve ser positiva e no máximo 1. Permissões fracionárias concedem leitura.
 
@@ -200,7 +294,7 @@ Os termos podem ler slices, chamar funções puras e usar outras variáveis. Ele
 - `(div a b)` calcula o quociente de ponto flutuante.
 - `(sqrt a)` calcula a raiz quadrada.
 
-`fma`, `div` e `sqrt` seguem a norma IEEE 754 e aceitam somente `f32` ou `f64`, com o mesmo tipo em todos os operandos. A divisão de ponto flutuante por zero resulta em infinito ou NaN e a raiz de um número negativo resulta em NaN.
+`fma`, `div` e `sqrt` seguem a norma IEEE 754 e aceitam somente `f32` ou `f64`, com o mesmo tipo em todos os operandos. A divisão de ponto flutuante por zero resulta em infinito ou NaN e a raiz de um número negativo resulta em NaN. Em hosts x86_64 com detecção em tempo de execução de `fma`, tanto `axion-cranelift` (`fma_f32`/`fma_f64`) quanto `axion-runtime` (`fma_f32_hw`/`fma_f64_hw`) usam os intrínsecos de hardware `_mm_fmadd_ss`/`_mm_fmadd_sd` para garantir arredondamento único mesmo em builds de depuração não otimizados (evitando o erro de arredondamento de `fma`/`fmaf` no MinGW-w64).
 
 ### Comparação, seleção e conversões
 
@@ -210,7 +304,7 @@ Os termos podem ler slices, chamar funções puras e usar outras variáveis. Ele
 - `(abs a)` preserva o tipo. Para `u64` é a identidade. Para `i64`, o mínimo representável permanece igual por wraparound. Para floats, remove o sinal.
 - `(cast tipo valor)` converte entre `u64`, `i64`, `f32` e `f64`. Entre inteiros de 64 bits preserva os bits. Conversões de float para inteiro truncam em direção a zero e saturam nos limites do destino, com NaN convertido em zero. Conversões para float seguem a precisão do destino.
 
-O verificador SMT modela conversões entre inteiros exatamente. Valores provenientes de conversões de ponto flutuante são arbitrários na prova. Conversões envolvendo floats são rejeitadas em contratos verificados.
+O verificador SMT modela conversões entre inteiros exatamente. QF_BV modela conversões de ponto flutuante com arredondamento para o mais próximo, desempate para o par, ou truncamento saturado em direção a zero. NaN converte para zero em destinos inteiros. QF_LIA trata conversões de float como arbitrárias no corpo e as rejeita em contratos.
 
 ### Ordem padrão
 
@@ -359,7 +453,7 @@ estruturados do runtime.
 `generic_enum` funciona da mesma forma para variantes. Funções usam
 `(generic (types T) (fn identity ...))` e
 `(specialize identity (types u64) identity_u64)`. A especialização é explícita.
-Não há inferência automática, parâmetros constantes ou tipos genéricos recursivos.
+Use `(infer identity valor)` para especializar a partir de identificadores tipados. O compilador reutiliza especializações iguais e aceita até 256 instâncias inferidas por arquivo. Cada instância aceita até 4.096 nós de tipo e profundidade 64. Os argumentos devem determinar todos os parâmetros de tipo. Primeiro associe literais e expressões a variáveis tipadas. Parâmetros constantes e tipos genéricos recursivos ainda não são suportados.
 Declarações genéricas são locais ao arquivo.
 
 Traits descrevem métodos puros. `(trait Described (describe (types Self) str))`
@@ -368,11 +462,69 @@ e `(impl Described Event (describe describe_event))` permitem
 função com assinatura compatível. O despacho é resolvido na análise da fonte.
 Objetos de trait também estão disponíveis na seção 21.
 
+Traits podem declarar tipos associados com `(assoc Item)`. A implementação
+define o tipo com `(assoc Item u64)`. Em métodos da trait, `(assoc Item)`
+representa o tipo da implementação. Use `(project Source Counter Item)`
+para referenciá-lo em uma assinatura concreta.
+
+Uma função genérica pode declarar `(generic (types T) (bounds (T Source)) (fn ...))`.
+Cada especialização explícita ou inferida exige a implementação da trait.
+No corpo genérico, `(dispatch Source T read value)` é resolvido durante
+a especialização. `(project Source T Item)` também funciona em tipos
+da função genérica. Objetos dinâmicos de trait com vínculos explícitos
+`(assoc Item Type)` são descritos na seção 21.
+
 `(tuple u64 str)` é construído com `(tuple 1 "a")` e acessado por
 `(tuple_get pair 0)`, com índice literal. Inteiros estreitos são tipos de
 valor do interpretador, com aritmética modular na largura declarada.
 Use `(cast i32 x)` para conversão explícita. O suporte nativo e SMT desses
 tipos ainda é limitado.
+
+Tipos nominais opt-in non-`Copy` são declarados com
+`(affine_struct Nome (f T) ...)` e `(affine_enum Nome (V T?) ...)`, marcando-os
+como move-only (`affine: bool`, incluído no hash de tipo apenas quando `true`
+para estabilidade de hash). `struct`, `enum`, `str`, `list` e `map` existentes
+permanecem copiáveis por padrão para preservar compatibilidade com a `stdlib`.
+A checagem recursiva `is_non_copy` com guarda contra ciclos propaga-se por
+`Struct`, `Enum`, `Tuple`, `Option`, `Result`, `List`, `Map` e `Boxed`; cópia
+implícita de valor non-`Copy` falha com `E2010` (exigindo `(move x)` ou
+`ref_ro`/`ref_rw`). Elementos non-`Copy` são proibidos em `list`, `map`, `box`,
+`cell` e `channel`. `dyn_new` também aceita tipos nominais com `Drop` direto ou aninhado. Objetos de trait cujo valor concreto possui `Drop` são move-only.
+
+A trait embutida `Drop` define a assinatura de destrutor
+`(drop (types Self) void)` e é implementada via
+`(impl Drop MeuTipo (drop meu_drop_fn))`. `Drop` é restrita a tipos nominais
+`Struct`/`Enum` e única por tipo (`E2020`). Todo tipo `Drop` é automaticamente
+non-`Copy`. Funções destrutoras podem declarar `(eff (pure))` ou `(eff (io))`;
+qualquer função que possua ou descarte um tipo `Drop` (direta ou
+transitivamente) deve declarar todos os efeitos não-`pure` do seu destrutor
+(`E2001`). Movimentos parciais para fora de tipos `Drop` são rejeitados
+(`E2010`, análogo ao `E0509` de Rust). Arestas implícitas de destrutor entram na análise de recursão e são limitadas em execução. Dentro de `meu_drop_fn(self: T)`, `self` não
+reinvoca o próprio destrutor (apenas seus campos com `Drop` são destruídos na
+saída). A execução ocorre em ordem LIFO determinística em saída de bloco,
+`return`, `Err` de `try_let`, `break`/`continue`, sobrescrita por `set`/`deref_set` (RHS/novo valor escrito
+antes de destruir o valor antigo), descarte em `_`/`do`, saída de braço
+de `match` e chamadas de cauda no interpretador (`axion-runtime`),
+em C nativo (GC gerenciado e `--no-gc`, permitindo impls `Drop` determinísticas
+válidas) e em WASI Preview 1 (auxiliares transitivos
+`(drop_fn_idx, drop_fields_fn_idx)` e `drop_scopes` LIFO; WASM não-WASI aceita
+`Drop` puro em layouts fixos com movimentos restritos). Campos e itens são destruídos em ordem reversa de
+declaração. `axion-verify` aceita structs e enums `Drop` com campos suportados (`validate_drop_impls` permitindo `TypeDecl::Enum`,
+`collect_drop_fns_for_type` recursivo em `Type::Tuple`/`Option`/`Result`/`Enum`,
+`stmt_drops` percorrendo construtores e escrutínios/braços de `match`, arestas
+implícitas `Drop` para detecção de ciclos `E3008`). O corpo do destrutor é verificado independentemente e sua pré-condição gera obrigações nos pontos de descarte. Efeitos e campos não suportados são rejeitados com `E3002`. No Cranelift,
+`collect_drop_impls` substitui `collect_drop_types` e destrutores `Drop` puros
+executam em ordem LIFO determinística (`DropFlagTree`, `DropEntry`,
+`drop_scopes`, `LoopTarget.scope_depth`, `emit_drop_raw_words` em ordem reversa
+de campos/elementos com despacho por tag e propagação imediata de status não
+zero) em todos os 12 pontos de descarte incluindo `let _` repetido, `Err` de
+`TryLet`, `Set` RHS-primeiro e auto-movimento, `deref_set`, `Stmt::Do`,
+`Return`, `If`, `While`/`Loop`/`Break`/`Continue`, escopos de braço de `match` e
+`select` em CFG preguiçoso; o Cranelift continua rejeitando `Drop` `(eff (io))`
+(`validate`) e `type_has_drop` em `resolve_dyn_new`/`used_impls` com `E5002`, e limita chamadas recursivas em caminhos de destruição com `E5015` ao atingir o limite. `JitCache` (`cache_metadata.rs`) coleta
+nomes de destrutores `Drop` de `params` (pulando o drop de topo do param 0 de
+seu próprio `Drop::drop`), `ret`, `Let`/`TryLet` e `new`/`variant` para que
+editar um corpo `Drop::drop` invalide entradas `CompiledFunction` em cache.
 
 Veja [domain_types.ax](https://github.com/build-source/axion/blob/main/examples/domain_types.ax) e
 [generics_traits.ax](https://github.com/build-source/axion/blob/main/examples/generics_traits.ax).
@@ -390,8 +542,15 @@ ou `capture`.
 A pós-condição vem depois de `(ret T)`. O nome `result` representa o retorno e
 os parâmetros representam seus valores de entrada. O interpretador verifica a
 pós-condição em cada retorno. O verificador SMT suporta o fragmento escalar
-verificável. O backend C verifica pós-condições em execução. A cobertura do Cranelift depende do subconjunto compilado. Chamadas recursivas diretas ou mútuas em posição de retorno usam um trampoline.
-Ciclos com chamadas não finais ou pós-condições pendentes são rejeitados.
+verificável. O backend C verifica pós-condições em execução. A cobertura do Cranelift depende do subconjunto compilado. O Cranelift admite snapshots observacionais de valores de layout fixo com `Drop`, sem destruir as cópias usadas nos contratos. Chamadas recursivas diretas ou mútuas em posição de retorno usam um trampoline.
+Chamadas recursivas diretas não finais e com pós-condições são permitidas. A profundidade de chamadas não finais é limitada em execução. Chamadas assíncronas preguiçosas e destruição implícita podem participar de ciclos com profundidade limitada em execução. Valores de função e tarefas iniciadas também podem participar de ciclos, com limites de profundidade e de tarefas.
+A análise de ciclos de recursão rastreia chamadas via `dyn_call`
+(pelos alvos implementadores resolvidos em `dyn_call_targets`) e builtins de
+retorno não final (`parallel_map`, `task_spawn_io`, `async`, `fnref` e
+`capture`); `dyn_new` não cria arestas de recursão. A verificação de movimentos
+e empréstimos rastreia entradas de laços `while` antes da avaliação da condição,
+reverifica a raiz alvo após avaliar a expressão de valor no caminho rápido de
+movimento parcial de `with` e propaga o modo de movimento por `resolve_ptr_arg`.
 
 `(const Factor 3)` e `(constant Factor)` substituem um literal. Uma macro
 `(macro square (params x) (mul x x))` é usada por `(expand square 4)`.
@@ -416,9 +575,16 @@ até receber um valor ou até o canal fechado ficar vazio e retorna Option.
 
 `(task_spawn (fnref f) args...)` inicia uma função pura. Para funções com
 efeitos use `(task_spawn_io nome args...)` e declare seus efeitos no chamador.
-`(task_await job)` aguarda o resultado e só pode ser usado uma vez por
-tarefa. `(task_cancel job)` solicita cancelamento cooperativo. Ao liberar o
-último handle, o runtime solicita cancelamento e aguarda a thread. Operações
+Handles de tarefa `(task T)` são valores afins move-only: `(task_await job)`
+consome o handle (marcando-o como movido, de modo que só pode ser aguardado uma
+vez por tarefa), e `(task_cancel job)` solicita cancelamento cooperativo
+observando o handle sem consumi-lo (portanto `(do (task_cancel job)) (return (task_await job))`
+é válido). Copiar implicitamente um handle `(task T)` é rejeitado com `E2010`. Handles podem ser
+movidos por parâmetros, resultados de funções e atribuições entre blocos.
+Não podem ser copiados implicitamente nem armazenados em coleções.
+Descartar um handle de tarefa não aguardado continua válido: ao liberar o
+último handle, o runtime solicita cancelamento e aguarda a thread. `Future`,
+`Channel`, `Cell` e `AtomicU64` permanecem inalterados. Operações
 externas bloqueantes podem atrasar a conclusão. Tarefas não estão disponíveis
 com limite de fuel compartilhado. Futures com `await` usam o executor Tokio
 conforme a seção 32. `parallel_map` usa um pool reutilizável para trabalho puro.
@@ -458,6 +624,18 @@ confiáveis com símbolo que implemente exatamente
 a quantidade esperada pela função. A biblioteca não pode reter os ponteiros.
 Carregar código nativo incompatível pode encerrar o processo ou corromper
 memória. A API não infere assinaturas C, tamanho ou layout de estruturas.
+
+`axion sandbox-run arquivo.ax [--read-only caminho ...] [-- args...]` exige
+isolamento do sistema operacional. Linux usa namespaces Bubblewrap e montagens
+somente para leitura. Windows usa AppContainer sem capacidades de rede e
+Job Object. No Windows, o fonte e os arquivos informados são copiados para
+um diretório de preparação somente para leitura. Entradas adicionais devem
+ser arquivos sob o diretório do fonte ou DLLs colocadas na raiz. Informe as
+DLLs necessárias explicitamente. Ambas as plataformas limitam saída, memória
+e duração. Linux também limita tempo de CPU. No Windows, ACLs que já concedem
+acesso ao pacote ou ao seu SID podem permitir acesso a recursos existentes.
+A limpeza após encerramento abrupto do processo hospedeiro é de melhor esforço.
+Sistemas sem suporte falham sem execução direta.
 
 ## 19. Matemática adicional
 
@@ -507,12 +685,73 @@ limita os dados binários e o texto a 1 MiB, com até 100.000 elementos e
 
 ## 21. Objetos de trait e valores alocados
 
-`(dyn Labelled)` representa um objeto de trait. Cada método deve receber
-`Self` como primeiro parâmetro e não pode usar `Self` nos demais parâmetros
-ou no retorno. As implementações devem apontar para funções puras.
-`(dyn_new Labelled Event event)` empacota um valor concreto e
-`(dyn_call object label)` seleciona a implementação em execução. Argumentos
-adicionais vêm depois do nome do método. Veja
+`(dyn Labelled)` representa um objeto de trait. Para traits com tipos
+associados, use `(dyn Trait (assoc Item Type)...)`; os vínculos são
+canonizados em ordem ordenada pelo nome do tipo associado na análise sintática,
+emissão, hash, igualdade e inferência de tipos. Vínculos duplicados,
+desconhecidos, ausentes ou não concretos são rejeitados com `E2020`. Cada
+método deve receber `Self` como primeiro parâmetro e não pode usar `Self` nos
+demais parâmetros ou no retorno; a verificação de object-safety também
+inspeciona vínculos `(dyn ...)` aninhados. As implementações devem apontar para
+funções puras. `(dyn_new Labelled Event event)` empacota um valor concreto
+(incluindo tipos concretos compostos) e infere os vínculos canônicos de tipos
+associados a partir do `impl` correspondente. `(dyn_call object label)`
+seleciona a implementação em execução, substituindo tipos associados nos
+parâmetros e no tipo de retorno. Argumentos adicionais vêm depois do nome do
+método. Assinaturas de métodos de trait são validadas mesmo para traits sem
+`impl`s ainda (`validate_trait_type`, incluindo recursão de `Type::Projection`
+em `contains_self`, `replace_trait_types` e `associated_items`). `(assoc ...)`
+é rejeitado fora de assinaturas de métodos de trait (`E1010`). Nomes de tipo
+reservados (`Self`, `bigint`, `atomic_u64`, primitivos escalares/estreitos,
+`str` e `json`) não podem ser redeclarados como nomes nominais ou aliases
+(`is_reserved_type_name`). Definições de tipo respeitam orçamentos de
+aninhamento e nós (`MAX_NESTING = 64`, `MAX_TYPE_NODES = 4096`), a
+especialização de funções genéricas impõe orçamentos de tamanho de tipo
+(`E1019`) e declarações `specialize` duplicadas ou colisões de nome de
+instância são rejeitadas (`E1018`). Objetos de trait executam no interpretador (`axion-runtime`) e no
+backend C nativo via `AxDyn` por valor sem caixa
+(`{ AxCell value; const AxDynVtable *vtable; }`, encaixotado via `ax_dyn_box`
+apenas em `AxCell.p`) e ponteiros de função tipados diretos na vtable
+(`typedef void (*AxDynFn)(void);`, passando o payload `AxCell` em 3
+registradores `uint64_t` `raw[0..3]` com `AX_ROOT(self)` em `ax_dyn_fn{id}`)
+tanto no modo GC gerenciado quanto no modo determinístico `--no-gc` (validados
+diferencialmente e com ASan/UBSan). O Cranelift também suporta `struct`s nativas de valor com layout fixo e `Type::Tuple` (`TupleLayout`, `qualify_tuple` para tuplas de 1 elemento, múltiplos elementos, aninhadas e layouts struct↔tupla; tuplas vazias e parâmetros/retornos de entrada rejeitados com `E5002`; detecção de ciclos; `ref_tuple_get` com `E5006` para índice inválido/fora dos limites; `store_to_ref` para `Type::Tuple`), sem
+alocação e promovidas a registradores SSA (não recursivas, campos escalares e
+structs aninhadas, limite `MAX_STRUCT_WORDS = 64`) em auxiliares e locais que
+não são ponto de entrada (`new`, `field`, `with`, `select`, `let`, `set`,
+`return`, `move`; funções de entrada mantêm ABI escalar/slice). O Cranelift
+também rebaixa ADTs de layout fixo (`Option`, `Result`, `Enum`) via
+`TaggedLayout` (`Option`: None=0/Some=1, `Result`: Err=0/Ok=1, `Enum`: 0..n-1;
+padrões de bits brutos `I64` / `ScalarType::U64` quando embutidos; palavras de
+payload finais zeradas; limite `MAX_STRUCT_WORDS = 64`; enums vazios, ciclos e
+ADTs em `is_entry == true` rejeitados com `E5002`), `SlotKind::Tagged`,
+`CallValue::Tagged`, `tagged_locals` retidos em todas as saídas de escopo,
+`some`/`none`/`ok`/`err`/`variant`, `match` exaustivo em CFG preguiçoso
+(retornando Scalar/Struct/Tuple/Tagged/Ref/Dyn/Void; inferência virtual de
+vínculos de braço; vínculos emprestados), `Stmt::TryLet` seguro em tamanho
+(retorno antecipado `Err` zerado em `self.out`), `select` e projeções `Ref`.
+Structs e enums `Drop` puras executam destrutores LIFO determinísticos
+(`collect_drop_impls`, `DropFlagTree`, `DropEntry`, `drop_scopes`,
+`LoopTarget.scope_depth`, `emit_drop_raw_words`, `select` em CFG preguiçoso);
+`Drop` `(eff (io))` segue rejeitado com `E5002`,
+e limita chamadas recursivas em caminhos de destruição com `E5015` (`cache_metadata.rs` rastreia dependências
+de destrutores `Drop` para que `JitCache` invalide em edições de `Drop::drop`;
+`Lower::hint_in` deixa de adivinhar tipos escalares de argumentos para funções
+conhecidas). Sobre
+essas structs, tuplas e ADTs marcados, o Cranelift rebaixa `dyn Trait` como valor
+gordo embutido de largura fixa `1 + K` `(vtable, payload[0..K])` sobre
+escalares, structs nativas de valor, tuplas de layout fixo
+(`DynConcrete::Tuple`) E ADTs marcados (`DynConcrete::Tagged`,
+`K = max(1, max word_count(imp.for_type))`, limite
+`MAX_DYN_PAYLOAD_WORDS = 16`, zero ponteiros de pilha, zero alocação no heap,
+trampolins emitidos apenas quando `concrete_words < K && extra_words > 0`) em
+JIT e AOT `ObjectModule` (`.data.rel.ro`), incluindo traits multimétodo, tipos
+associados e propagação de status `pre`/`fuel`; structs não escalares (ex.:
+campos `str`) e tipos concretos `str`/`list` recuam de forma limpa para C
+nativo. `JitCache` aplica hash sobre `traits`/`impls` e segue
+`dyn_new` até métodos e destrutores. Uma posição da vtable despacha destrutores puros diretos no Cranelift e em C nativo. WASM rejeita a construção desses objetos com `E5060`. WASI também rebaixa `dyn Trait` via
+`TableSection` (`funcref`) e `call_indirect` (veja a seção 34); WASM não-WASI
+e a SSA genérica ainda não fazem rebaixamento de `dyn`. Veja
 [dynamic_traits.ax](https://github.com/build-source/axion/blob/main/examples/dynamic_traits.ax).
 
 `(box T)` armazena um valor no heap com contagem de referências.
@@ -693,14 +932,25 @@ numérico e as matrizes tipadas da seção 10.
 
 `axion wasm programa.ax funcao saida.wasm` gera um módulo WebAssembly
 validado para a função selecionada. O export tem o mesmo nome da função.
-O backend aceita funções escalares puras sem contratos, chamadas diretas
-acíclicas, aritmética básica, comparações, if, while, break e continue.
-Instruções fora desse subconjunto geram E5060.
+O backend aceita funções escalares puras com pré e pós-condições em tempo de
+execução, chamadas diretas, aritmética básica, comparações, if, while, break e
+continue. A recursão escalar direta e mútua limita-se a 64 chamadas ativas no WASM e WASI.
+O ponto de entrada reinicializa o contador após um trap. Ciclos puros com
+valores de layout fixo também são aceitos quando o módulo não contém `Drop`.
+Referências e coleções gerenciadas permanecem fora desse caminho.
+
+Árvores finitas de structs, tuplas, opções, resultados e enums escalares usam
+o ABI de layout fixo. Valores de várias palavras usam descritores i64 na memória
+linear exportada. A exportação `__axion_alloc_words` aloca palavras.
+Destrutores puros aninhados são suportados com restrições de movimento e
+atualização. A memória limita-se a 16 MiB. Referências, coleções gerenciadas,
+objetos de trait e destrutores com I/O permanecem fora desse ABI. Instruções
+não suportadas geram E5060.
 
 u64 e i64 usam o tipo WebAssembly i64. Em JavaScript, use BigInt e
 `BigInt.asUintN(64, valor)` para interpretar resultados u64. Bool usa i32
-com valores 0 e 1. f32 e f64 usam os tipos correspondentes. O backend
-não oferece ainda memória linear para valores compostos ou componentes WASI.
+com valores 0 e 1. f32 e f64 usam os tipos correspondentes. WASI Preview 1
+está disponível pelo comando separado `axion wasi`.
 
 ## 31. Protobuf Value
 
@@ -745,20 +995,45 @@ ainda retornam E5045.
 
 ## 33. Encerramento de empréstimos
 
-`(do (end_borrow q))` encerra um empréstimo local ativo no escopo da função.
+`(do (end_borrow q))` encerra um empréstimo local ativo (empréstimo de ponteiro
+ou empréstimo de valor `Type::Ref`) no escopo da função.
 Após o encerramento, o nome q não pode ser usado e o proprietário recupera
 a permissão correspondente. Empréstimos compartilhados múltiplos precisam
 ser encerrados individualmente. O verificador rejeita encerramentos
 duplicados e encerramentos dentro de ramos ou laços.
 
-Uma função pura sem contratos pode retornar uma visão `borrow_ro` ou
-`borrow_rw` de um parâmetro de ponteiro. Todos os retornos devem emprestar
-o mesmo parâmetro e preservar região, alinhamento e tipo do elemento.
-O chamador associa a visão a uma variável e mantém o proprietário
-emprestado até encerrá-la. O backend nativo suporta essas visões no
-subconjunto de memória que compila. O modelo continua lexical e cobre
-slices e matrizes. Referências gerais a valores e inferência de lifetimes
-ainda não estão disponíveis.
+Funções puras de visão com `(eff (pure))` ou `(eff (pure) (simd N))` e
+pré-condições `(pre ...)` opcionais (pós-condições `(post ...)` continuam
+rejeitadas) podem retornar uma visão `borrow_ro` ou `borrow_rw` de um parâmetro
+de ponteiro, incluindo retorno direto de aliases de empréstimo locais como
+`(return v)`. Os retornos podem derivar de múltiplos parâmetros com a mesma
+região, alinhamento e tipo de elemento. Reempréstimos locais e chamadas a
+funções puras de visão de região — incluindo chamadas de visão aninhadas
+passadas como argumentos de ponteiro — propagam todas as origens possíveis com
+checagens recursivas de permissão, origem e disjunção. O chamador mantém todas
+as origens possíveis emprestadas até o encerramento da visão. Visões exclusivas
+retornadas exigem uma origem única. Ciclos, empréstimos `local = (move p)` e
+origens desconhecidas são rejeitados. A inferência de último uso opera nas
+fronteiras de instruções do bloco de declaração. O modelo cobre slices e
+matrizes. Empréstimos de valor `(ref (reg L) (ro|rw) T)` seguem as regras de
+empréstimos disjuntos por caminho e lifetimes interprocedurais da seção 7
+(rebaixados no interpretador, em C nativo GC/`--no-gc`, em funções não-entrada
+do Cranelift incluindo `ref_tuple_get` e em funções não-entrada WASI;
+`axion-verify` suporta `Type::Tuple`, `ref_tuple_get`, parâmetros `Type::Ref`
+locais e interprocedurais, funções que retornam `Type::Ref` (`ro`/`rw`,
+`RefReturnSummary`), ADTs achatados `Option`/`Result`/`Enum`, `match`,
+`Stmt::TryLet` e structs e enums `Drop` suportados recursivos em
+`Type::Tuple`/`Option`/`Result`/`Enum` enquanto rejeita tuplas vazias, enums
+vazios, nomes de variante duplicados, retornos de ref
+local/composta/`Frac`/aninhada/recursiva de cauda, origens `Rw` não suportadas,
+chamadas retornando ref em contratos e campos `Drop` não suportados com `E3002`; WASM não-WASI e funções de entrada WASI seguem
+rejeitando `Type::Ref`).
+
+O verificador modela construtores JSON primitivos, consultas de tipo e conversões com seus valores padrão. O verificador também modela objetos e arrays conhecidos e limitados, incluindo consultas, comprimento e atualizações com chaves literais. JSON arbitrário permanece conservador. Ele modela igualdade, contagem de caracteres Unicode, concatenação e predicados observados de prefixo, sufixo e substring. Outras transformações de strings permanecem conservadoras. Ele condiciona mutações em operandos de curto-circuito e condições de laço. Para limites inteiros simples, tenta inferir um invariante e o prova antes de usá-lo. A vtable de objetos de trait despacha destrutores diretos ou aninhados, com código de destruição gerado no Cranelift. Também relaciona históricos limitados de escritas em ramos condicionais. A API agregada do Cranelift aceita referências independentes em buffers próprios e retorna cópias validadas.
+
+O `match` que retorna referências aceita projeções diretas. Ramos somente
+leitura podem ter múltiplas origens. Ramos mutáveis também podem ter múltiplas origens. O chamador mantém todos os empréstimos possíveis. Chamadas e movimentos nos ramos ainda não são
+suportados.
 
 ## 34. Executáveis e WASI
 
@@ -768,8 +1043,60 @@ ou bool. O runtime incorporado aceita outros tipos. O comando não sobrescreve
 o destino. O byte inferior do retorno inteiro é o
 código de saída para retornos inteiros. O backend Cranelift atende o subconjunto numérico e o
 backend C acrescenta funções escalares, strings, contratos, console,
-argumentos, ambiente, arquivos, JSON e banco JSON persistente. JSON requer
-`libjson-c.so.5` no sistema de compilação e execução. O banco nativo usa o
+argumentos, ambiente, arquivos, JSON e banco JSON persistente. C nativo suporta
+destrutores determinísticos `Drop` (GC e `--no-gc`) e rebaixa `Type::Ref` (e
+todos os builtins de referência) via `AxRef` seguro sob strict aliasing
+(`typedef void *AxRef;`, `memcpy`), descompartilhamento COW preguiçoso por
+caminho (`AxRecord.shared` + `ax_unshare_k{id}`), enraizamento `AX_ROOT` de
+ponteiros interiores no GC, marcação em `ax_scope_sweep` sob `--no-gc`, `Drop`
+na sobrescrita por `deref_set` (novo valor escrito antes de destruir o antigo) e
+isolamento por snapshot em `post`. Structs acíclicas, sem `Drop`, com campos
+escalares/structs inline e tamanho com padding C `<= 24` bytes são armazenadas
+sem caixa inline em `AxCell.raw[3]` (`sizeof(AxCell) == 24` em 64 bits,
+`AxStruct_{id}` com `ax_pack_s{id}`/`ax_unpack_s{id}`, `owned_lists` usando
+`ax_list_owned_cells_new()` `owned == 2` para elementos de struct inline). Instâncias `AxMap` com propriedade (`v->owned != 0`, cobrindo `owned == 1` e `owned == 2`) mantêm índice hash FNV-1a de endereçamento aberto O(1) (`hcap`, `tombs`, `index`, `hashes`, `sorted`) com heapsort in-place determinístico e preguiçoso (`ax_map_sort_owned`) chamado em `ax_map_keys`/`ax_map_copy`/`ax_map_set`/`ax_map_del` (preservando a invariante ordenada e a busca binária intacta em `owned == 0`), e atualizações exclusivas de `owned_maps` usam RMW de busca única (`ax_map_get_mut`). `AxDyn` é um tipo por valor sem caixa (`{ AxCell value; const AxDynVtable *vtable; }`, encaixotado via `ax_dyn_box` apenas dentro de `AxCell.p`, com `ax_dyn_ptr_mark` para pontos de marcação) cuja vtable usa ponteiros de função tipados diretos (`typedef void (*AxDynFn)(void);`, `ax_dyn_call` morto removido) passando o payload `AxCell` em 3 registradores `uint64_t` (`raw[0..3]`) com `AX_ROOT(self)` em `ax_dyn_fn{id}`. Sob
+`--no-gc`, `AX_ROOT` vira no-op, incrementos de `ax_since_gc` e 4 blocos
+manuais de limpeza `AxRoot` em `collections.c` são omitidos sob
+`AX_DETERMINISTIC`, um caminho rápido `if (!ax_scope_is_empty(ax_frame))`
+protege `ax_next_mark_epoch` + `ax_mark_k*` + `ax_scope_sweep` e funções folha
+determinísticas sem alocações/chamadas omitem `ax_scope_mark`/`ax_scope_rewind`.
+`runtime.c` protege `<unistd.h>` sob `#ifdef _WIN32` (`<io.h>` +
+`#define unlink _unlink`) e substitui `snprintf` em `ax_u64`/`ax_i64` por um
+formatador rápido em base 10 seguro para `INT64_MIN` e primitivas de threads
+com namespace Axion sob `#ifdef AX_THREADS` (shim Win32 usando `SRWLOCK`,
+`CONDITION_VARIABLE`, `SleepConditionVariableSRW`, `GetTickCount64()`,
+`_beginthreadex`, `WaitForSingleObject`/`CloseHandle` e `Sleep`, mais wrappers
+inline POSIX em `#else`; `runtime.c`, `tasks.c`, `shared.c`, `collections.c` e
+`json.c` não chamam mais `pthread_*`/`clock_gettime`/`nanosleep`/`ETIMEDOUT`
+fora do bloco `#else` de `runtime.c`), marcando `ax_fuel_enabled` como frio via
+`__builtin_expect` em `ax_tick`. Em `native_c`, `dyn_call` omite verificações
+redundantes de nulo/limites de vtable, um ponto fixo `allocation_free_fns` de
+mundo fechado estende `allocation_free_iteration` para `dyn_new` de
+escalar/struct inline, `dyn_call` sem alocação, chamadas diretas e
+locais/atribuições `Type::DynTrait` (omitindo `ax_scope_mark`/`ax_scope_is_empty`
+e restringindo a especialização de laço sem medição a
+`!self.uses_tasks && !self.module_uses_tasks`), uma verificação estática de
+profundidade máxima do DAG de chamadas (`<= 256`) emite `ax_tick()` sem
+`ax_enter()`/`ax_leave()` de profundidade TLS em DAGs limitados, e funções AST
+pequenas (`f.body.len() <= 8`), não-entrada e
+`current_fn_alloc_free && current_fn_depth_bounded` são emitidas como
+`static inline`. No Windows, o `link` do Cranelift recua de MSVC `cl` (`NotFound`) para
+`link_source` (`clang` ou MinGW-w64 `gcc`, passando `entry.o` para GCC /
+`entry.obj` para Clang), e a ligação C nativa prefere `clang` e recua para
+MinGW-w64 `gcc` (`-O0 -g3 -fno-omit-frame-pointer` sem `.pdb` em debug e `-O3`
+em release; `AX_THREADS` está habilitado no Windows, com `AX_JSON`,
+`AX_DB` e `AX_FFI` suportados pelo backend C Windows). Em `axion-runtime`, respostas HTTP usam escrita única em buffer
+(`write_all`) e `graceful_close` conforme RFC 7230 §6.6 (`Shutdown::Write` +
+drenagem limitada de 100 ms / 4 KiB após descartar `BufReader`) para evitar
+resets intermitentes `WSAECONNRESET 10054` no Windows no fechamento e em
+respostas 503 busy. O modo nativo
+`--debug` suporta programas multifile com `(import "...")`, mapeando linhas e
+locais DWARF/PDB (incluindo locais de `try_let`) de volta para cada arquivo
+fonte via caminhos canônicos escapados por função e rastreamento `#line` por
+linha (`Compiler::debug_line`). Em Linux, isso é verificado com
+`readelf --debug-dump=decodedline`, `readelf --debug-dump=info` e `gdb -batch`
+entre arquivos importados (`base.ax`, `math.ax` e `main.ax`). JSON nativo usa
+uma implementação C independente. O banco nativo usa o
 formato JSON do runtime e um arquivo de bloqueio próprio. Escritas
 concorrentes com outros runtimes não são coordenadas por esse bloqueio.
 Quando a compilação direta não cobre a função, o comando gera um executável
@@ -781,11 +1108,98 @@ identifica o backend. Para retornos compostos, o resultado é emitido em JSON.
 com exports `_start` e `memory`. A função de entrada não recebe parâmetros
 e retorna u64, i64 ou bool. O valor convertido para i32 é passado a
 `proc_exit`. Além de operações escalares, o comando aceita strings,
-concatenação, comprimento Unicode, conversão de u64, console, argumentos
-e consulta ao ambiente. O backend usa memória linear limitada a 16 MiB.
-Arquivos de texto suportam `fs_read`, `fs_write`, `fs_exists` e `fs_delete`
-com caminhos relativos ao primeiro diretório preaberto (descritor 3). JSON, rede
-e coleções ainda não são suportados em WASI. O arquivo de destino deve ser novo.
+concatenação, comprimento Unicode, conversão de u64, console, argumentos,
+consulta ao ambiente, listas imutáveis (incluindo listas e mapas aninhados de
+profundidade arbitrária tanto no caminho SSA quanto no fallback AST, sobre o
+heap linear limitado de 16 MiB via `wasi_records.rs` `alloc_word`/`alloc_words`)
+e mapas imutáveis ordenados com chave string `(map T)` (`map_new`, `map_set`,
+`map_get`, `map_has`, `map_del`, `map_keys` e `map_len`). As operações de lista
+suportadas são `list_new`, `list_len`, `list_get`, `list_push`, `list_set`,
+`list_prepend`, `list_remove`, `list_concat`, `list_slice`, `list_reverse` e
+`list_sort`. `list_sort` permanece restrito a `str` e escalares numéricos
+(`u64`, `i64`, `f32`, `f64`). `list_sort` usa Heapsort iterativo in-place; a
+ordenação de ponto flutuante usa comparação em ordem total compatível com
+`f32::total_cmp`/`f64::total_cmp` de Rust (preservando `-0.0`, `+0.0`, `-Inf`,
+`+Inf` e payloads de NaN), e a ordenação de `(list str)` compara bytes UTF-8
+lexicograficamente compatível com `str::cmp` de Rust. A SSA WASI também suporta
+`Option*`, `Result*`, `Tuple`, `TupleGet`, `try_let`, `match`, `Select`, `Cast`
+(WebAssembly saturante `I64TruncSatF{32,64}{U,S}`), `idiv` (com wraparound em
+`i64::MIN / -1`) e `mod` (armadilha para `b <= 0`). Cada valor de lista é
+representado como um descritor `i64` empacotado `(len << 32) | ptr`, com
+`list_new` vazio representado como `0`. Cada valor de mapa é representado como
+um descritor `i64` empacotado `(len << 32) | ptr` (`0` para `map_new` vazio)
+apontando para entradas contíguas de 16 bytes `[key: i64, val: i64]` ordenadas
+de forma crescente pelos bytes UTF-8 da chave. As atualizações usam semântica
+imutável copy-on-write preservando aliases existentes. As checagens de limite
+comparam o índice sem sinal completo de 64 bits com o comprimento antes de
+reduzir para 32 bits, `list_slice` emite armadilhas em limites inválidos sem
+truncamento (non-clamping) e `map_get` emite armadilha para chaves ausentes ou
+removidas. O backend usa memória linear limitada a 16 MiB e emite armadilhas
+`unreachable` previsíveis em erros de limite, chaves de mapa ausentes,
+divisores inválidos em `mod` e OOM do heap. Targets WASM não-WASI rejeitam
+todos os tipos de heap/compostos e `idiv`. Arquivos de texto suportam `fs_read`,
+`fs_write`, `fs_exists` e `fs_delete` com caminhos relativos ao primeiro
+diretório preaberto (descritor 3). Structs e enums nominais agora são suportados
+em WASI (tanto na SSA via `lower_checked_function_with_context` quanto no
+fallback AST, inclusive aninhados em `list`/`map`/`option`/`result`/`tuple`;
+`StructNew` sem campos emite `0i64` sem alocação; `copy_with_word` trata
+`StructWith`). O fallback AST `Lower` também cobre `option`, `result`, `tuple`,
+`tuple_get`, `select`, `cast`, `idiv`, `mod`, `try_let` e `match`, permitindo
+combiná-los com `println`, `json_*` e `fs_*`. Todos os 25 builtins JSON puros
+(`json_obj`, `json_arr`, `json_null`, `json_from_*`, `json_parse`,
+`json_valid`, `json_stringify`, `json_type`, `json_as_*`, `json_get`,
+`json_set`, `json_del`, `json_has`, `json_push`, `json_at`, `json_len`,
+`json_keys`), além de `eq`/`ne` e `select` em `Type::Json`, estão implementados
+em `wasi_json.rs` com descritor marcado de 64 bits reutilizando `wasi_lists` e
+`wasi_maps` (parser RFC 8259 estrito, profundidade ≤ 48, rejeição de chaves
+duplicadas e lixo residual, `json_len` por escalar Unicode, pares substitutos e
+`f64` não finito convertido para `null`). Como ressalva numérica conhecida,
+`wasi_json::stringify_f64` formata 15 dígitos decimais significativos (não é
+Ryu/Dragonbox shortest-roundtrip completo) e `parse_number` acumula até 18
+dígitos decimais significativos em `f64` (ressalva de ~1 ULP em subnormais
+extremos ou valores de 17 dígitos). Targets WASM não-WASI continuam rejeitando
+`Type::Named`, `Type::Json`, `DynTrait` e `Void`. WASI suporta `dyn Trait` via
+`TableSection` (`funcref`), `ElementSection` ativa e `call_indirect` com
+trampolins uniformes anexados após os auxiliares WASI (base deslocada para
+`start_index + 66` com `wasi_records::clone_record()` em `start_index + 65`),
+cobrindo todos os
+tipos concretos WASI (escalares, `str`, `list`, `map`, `struct`, `enum`, `json`,
+`dyn` aninhado em structs, impls multimétodo fora de ordem, tipos associados,
+métodos de trait `void` via `do`/`let _ void`, `(list (dyn T))`, `(map (dyn T))`
+e passagem/retorno por auxiliares); auxiliares que passam, armazenam ou
+retornam `DynTrait` permanecem na SSA (`ValType::I64`). WASI também suporta
+`Type::Ref` (`Ro|Rw` em `wasi_supported_type_inner`) em funções não-entrada com
+`LocalEntry { index, abi, ty, is_cell }`, `emit_deep_clone` dirigido por tipo
+em 5 fronteiras, `ref_ro`, `ref_rw`, `ref_field`, `ref_tuple_get`, `deref`,
+`deref_set`, `end_borrow`, `move` generalizado e `Stmt::Loop { inv: None, .. }`
+em `Lower::statements`; WASM não-WASI e funções de entrada WASI continuam
+rejeitando `Type::Ref`. WASI também suporta destrutores `Drop` LIFO
+determinísticos (`drop_impls` coletado de `module.impls`, SSA por função
+controlada por `fn_uses_drop(...)` em vez do `drop_impls.is_empty()` global do
+módulo para que auxiliares sem `Drop` em módulos com `Drop` permaneçam na SSA,
+com a SSA WASI suportando retorno `Type::Scalar(S::Void)`,
+`Instruction::CallEffect` void com `I::Drop` protegido contra underflow de
+pilha e `Terminator::ReturnVoid` sse `return_type == Void`, auxiliares transitivos
+`(drop_fn_idx, drop_fields_fn_idx)` emitidos após os trampolins cobrindo
+`Named` struct/enum incluindo structs `Drop` de 0 campos, `Option`, `Result`,
+`Tuple`, `List` em laço reverso de 8B e `Map` em laço reverso AoS de 16B no
+offset de valor 8, `drop_scopes` LIFO + `loop_scope_depths` em
+parâmetros/instruções/`move`/`match` e rebaixamento preguiçoso `I::If` para
+`select` com braços drop/`move`); Proprietários de layout fixo sem `Drop` próprio permitem mover campos e destruir os campos restantes. Movimentos de campos de tipos com `Drop` próprio continuam rejeitados. A atualização de um campo destrutível descarta o valor antigo após avaliar a substituição. Ciclos puros com coleções e referências suportadas em WASI usam limites de profundidade.
+Operações de rede continuam sem suporte em WASI. O arquivo de destino deve ser novo.
+
+Em ferramentas de projeto, `axion-pkg` oferece `init`, `tree`, `verify`,
+`AXION_PKG_CACHE`, verificação de tipos/traits duplicados e códigos de
+diagnóstico distintos (`E6002`/`E6003`/`E6004`). O servidor de linguagem
+`axion-lsp` indexa `affine_struct`, `affine_enum` e `ref` (rastreando
+argumentos de tipo de usuário em `list_new`, `map_new`, `cast`, `chan_new`,
+`none` e `ok`/`err`/`box_new`/`cell_new` com >=3 args em `symbols.rs`),
+oferecendo hover para params/`let`/`try_let` locais (exibindo `Type::Ref`,
+`Type::Tuple`, `Type::DynTrait`, etc.), efeitos no hover, trait embutida `Drop`
+e rodapés `impl <Trait>` em `Struct`/`Enum`, diagnósticos preservando span no
+nível superior (`e.function.is_empty()`) e prefixo `{function}: {message}` em
+erros de pares/importados, `documentSymbol`, `workspace/symbol`, conclusão entre
+arquivos e ciência de workspace `axion.json`/`.axion-deps/`.
 
 ## 35. Arquitetura de dados
 
@@ -811,3 +1225,15 @@ O parser JSON rejeita chaves duplicadas. O documento
 [Dados no AXION](https://github.com/build-source/axion/blob/main/docs/AXION_DATA.pt-BR.md) descreve escapes, limites, migração,
 comandos e medições. MCP permanece JSON-RPC. O crate axion-data oferece
 `CompiledSchema` reutilizável e `CborSequenceReader` para sequências RFC 8742.
+
+
+## Programmatic tool calling experimental
+
+O interpretador aceita `(tool_call "nome.qualificado" args...)` quando o host
+fornece um catálogo na checagem e vincula um registro correspondente na execução.
+As chamadas exigem `io` e retornam `(result T json)`. Os esquemas aceitam
+valores escalares e compostos. Registros são representados por tuplas na ordem
+lexicográfica dos campos. O host controla a autorização, negada por padrão.
+O verificador modela resultados externos como valores arbitrários. A compilação
+híbrida e a ABI WASM suportam subconjuntos restritos. Consulte
+[PTC](PTC.pt-BR.md) para conhecer os limites.

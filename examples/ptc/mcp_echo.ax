@@ -1,0 +1,3 @@
+; The host configuration explicitly binds mcp.echo to axion_ptc_echo.
+(fn main (params) (eff (io)) (ret (result u64 json))
+  (body (return (tool_call "mcp.echo" 42))))

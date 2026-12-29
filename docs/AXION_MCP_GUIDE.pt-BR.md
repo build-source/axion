@@ -2,13 +2,13 @@
 
 [English](AXION_MCP_GUIDE.md)
 
-O `axion-mcp` expõe o compilador AXION v0.4 via **Model Context Protocol (JSON-RPC 2.0 sobre stdio)** para que agentes de IA consultem a especificação e validem aplicações completas em `.ax` antes mesmo de salvar ou commitar.
+O `axion-mcp` expõe o compilador AXION v0.5 via **Model Context Protocol (JSON-RPC 2.0 sobre stdio)** para que agentes de IA consultem a especificação e validem aplicações completas em `.ax` antes mesmo de salvar ou commitar.
 
 ## Tools Disponíveis
 1. `axion_parse` — Recebe `code` (string) e retorna AST JSON + hashes BLAKE3 ou diagnóstico estruturado.
 2. `axion_check` — Executa parse **e** verificação estática (`axion-typeck`: escopos, permissões fracionárias, alinhamento, efeitos, subtipagem algébrica e rotas `http_route`).
 3. `axion_verify` — Recebe `code` e `logic` opcional (`QF_BV` ou `QF_LIA`), executa a verificação SMT e retorna diagnósticos e contraexemplos. Requer `z3` no `PATH`.
-4. `axion_spec` — Retorna a gramática EBNF LL(1) v0.4 e os builtins oficiais para guiar a geração de código.
+4. `axion_spec` — Retorna a gramática EBNF LL(1) v0.5 e os builtins oficiais para guiar a geração de código.
 
 O resultado também contém `development_guidance`, `language_guide`, `architecture_guide` e `http_crud_guide`. Para obter a especificação completa, chame `axion_spec` com `{"include_spec": true}`. Os testes do MCP conferem se a cópia incluída na skill corresponde a `docs/AXION_SPEC.md` e se **todos** os exemplos ```` ```lisp ```` dos guias passam em `parse_module` e `check_module`.
 
@@ -98,11 +98,11 @@ O pacote Linux inclui a skill `axion-language`. O `install.sh` instala a skill a
 - Claude Code (quando `$HOME/.claude` existe): `$HOME/.claude/skills/axion-language`
 - Cursor (quando `$HOME/.cursor` existe): `$HOME/.cursor/skills/axion-language`
 
-A skill deixa explícito que AXION v0.4 é uma linguagem standalone completa e proíbe criar pontes host em Python/JS/TS/Go/Rust quando o pedido for uma aplicação ou CRUD HTTP em AXION.
+A skill deixa explícito que AXION v0.5 é uma linguagem standalone completa e proíbe criar pontes host em Python/JS/TS/Go/Rust quando o pedido for uma aplicação ou CRUD HTTP em AXION.
 
 ```bash
 axion --version
-axion check "$HOME/.local/share/axion/0.4.0/examples/scalar_native.ax"
+axion check "$HOME/.local/share/axion/0.5.0-beta.1/examples/scalar_native.ax"
 axion run app.ax
 axion test tests/axion_app
 ```
