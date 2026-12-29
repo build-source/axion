@@ -1,3 +1,23 @@
+# AXION v0.5.0
+
+[Português (Brasil)](RELEASE_NOTES.pt-BR.md)
+
+Release for Linux and Windows x86-64. Packages include signed SHA-256 manifests.
+
+## Highlights
+
+- Expanded native compilation, SSA, contracts and numerical operations.
+- Opt-in OpenCL execution for the documented subset of pure numerical functions.
+- Improved GC-free memory, interoperability and backend validation.
+- Windows AppContainer staging and module path validation.
+- MCP examples are validated with Windows and Unix line endings.
+
+## Known limits
+
+Formal verification covers the documented subset. GPU execution requires a compatible OpenCL driver and transfer costs can make it slower than CPU. macOS is outside this release's scope. Use operating-system isolation for untrusted code.
+
+## Release candidate history
+
 # AXION v0.5.0-rc.1
 
 [Português (Brasil)](RELEASE_NOTES.pt-BR.md)

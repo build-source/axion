@@ -84,6 +84,8 @@ A gramática de expressões é estrutural. A aridade e os tipos dos operadores s
 
 No máximo 64 parênteses podem estar abertos ao mesmo tempo. Exceder esse limite gera `E1013`. Uma expressão mais funda deve ser dividida com `let`, como na forma ANF.
 
+Inteiros decimais de 0 a 18446744073709551615 são aceitos. Valores acima do máximo de 64 bits com sinal têm tipo `u64` e exigem conversão explícita para outro tipo inteiro. Literais negativos precisam caber em `i64`. Valores fora da faixa geram E0003.
+
 Literais de string usam aspas duplas e aceitam escapes `\"`, `\\`, `\n`, `\r`, `\t` e `\0`. A variável curinga `_` pode ser repetida em `(let _ void <expr>)` sem entrar no escopo.
 
 ## 3. Regras de Segurança e Efeitos
@@ -140,7 +142,7 @@ A pré-condição deve aceitar pelo menos uma combinação de argumentos que tam
 
 As pré-condições são hipóteses da prova. A preservação considera um estado arbitrário que satisfaz o invariante e a guarda. Um contraexemplo de indução pode representar um estado inalcançável. Após o laço, o invariante e a negação da guarda são usados nas obrigações seguintes.
 
-O modo `QF_BV` usa bitvectors de 64 bits. O modo `QF_LIA` usa inteiros limitados e operações de redução modular para representar a mesma aritmética. Multiplicação em `QF_LIA` exige um operando literal. `mod` exige divisor literal positivo e usa resto com sinal para `i64`.
+O modo `QF_BV` usa bitvectors de 64 bits. O modo `QF_LIA` usa inteiros limitados e operações de redução modular para representar a mesma aritmética. Multiplicação em `QF_LIA` exige um operando literal. `mod` exige divisor positivo e usa resto com sinal para `i64`. Divisores dinâmicos são verificados em execução. Ambos os modos de verificação e os contratos aceitam divisores dinâmicos quando a positividade pode ser demonstrada sob as guardas aplicáveis. QF_LIA usa casos finitos para faixas pequenas ou uma codificação binária de largura fixa com operações lineares. Provas complexas podem atingir o timeout do solver e falhar na verificação.
 
 O verificador deriva da própria estrutura do laço que o índice é maior ou igual ao início. Para passos literais, também deriva que a distância até o início é múltipla do passo. Em `QF_BV` esse segundo fato é usado somente quando o passo é potência de dois. O invariante é opcional.
 
@@ -289,7 +291,7 @@ Os termos podem ler slices, chamar funções puras e usar outras variáveis. Ele
 ### Operações escalares de aritmética e ponto flutuante
 
 - `(idiv a b)` calcula a divisão inteira para `u64` ou `i64`.
-- `(mod a lit)` calcula o resto inteiro com divisor literal positivo (`u64` ou `i64`).
+- `(mod a b)` calcula o resto inteiro com divisor positivo (`u64` ou `i64`).
 - `(fma a b c)` calcula `a * b + c` com um único arredondamento.
 - `(div a b)` calcula o quociente de ponto flutuante.
 - `(sqrt a)` calcula a raiz quadrada.
@@ -379,7 +381,7 @@ Elementos de `list` e `map` não podem ser `void`, ponteiros, slices ou matrizes
 ### 11.4 Builtins Puros (não exigem `(io)`)
 | Categoria | Assinaturas |
 | :--- | :--- |
-| Matemática e comparação | `add`, `sub`, `mul`, `idiv(a,b)->u64\|i64`, `mod(a,lit)->u64\|i64`, `eq`, `ne`, `lt`, `le`, `gt`, `ge`, `and`, `or`, `not`, `select(c,a,b)`, `min`, `max`, `abs`, `cast(ty,x)`, `fma`, `div`, `sqrt` |
+| Matemática e comparação | `add`, `sub`, `mul`, `idiv(a,b)->u64\|i64`, `mod(a,b)->u64\|i64`, `eq`, `ne`, `lt`, `le`, `gt`, `ge`, `and`, `or`, `not`, `select(c,a,b)`, `min`, `max`, `abs`, `cast(ty,x)`, `fma`, `div`, `sqrt` |
 | Strings | `str_len(s)->u64`, `str_concat(a,b,...)->str`, `str_eq(a,b)->bool`, `str_contains(a,b)->bool`, `str_starts_with(a,b)->bool`, `str_ends_with(a,b)->bool`, `str_trim(s)->str`, `str_lower(s)->str`, `str_upper(s)->str`, `str_slice(s,start,end)->str`, `str_replace(s,from,to)->str`, `str_split(s,sep)->(list str)`, `str_from_u64(x)->str`, `str_from_i64(x)->str`, `str_from_f64(x)->str`, `str_from_bool(x)->str`, `str_to_u64(s)->u64`, `str_to_i64(s)->i64`, `str_to_f64(s)->f64`, `str_is_u64(s)->bool`, `str_is_i64(s)->bool` |
 | JSON | `json_obj()->json`, `json_arr()->json`, `json_null()->json`, `json_from_str(s)->json`, `json_from_u64(x)->json`, `json_from_i64(x)->json`, `json_from_f64(x)->json`, `json_from_bool(x)->json`, `json_parse(s)->json`, `json_valid(s)->bool`, `json_stringify(j)->str`, `json_type(j)->str`, `json_as_str(j)->str`, `json_get(j,k)->json`, `json_del(j,k)->json`, `json_set(j,k,v)->json`, `json_has(j,k)->bool`, `json_push(j,v)->json`, `json_at(j,i)->json`, `json_len(j)->u64`, `json_as_u64(j)->u64`, `json_as_i64(j)->i64`, `json_as_f64(j)->f64`, `json_as_bool(j)->bool`, `json_keys(j)->(list str)` |
 | Builders HTTP | `http_json(status:u64, body:json)->json`, `http_text(status:u64, body:str)->json`, `http_status(status:u64)->json` |
@@ -585,8 +587,9 @@ Não podem ser copiados implicitamente nem armazenados em coleções.
 Descartar um handle de tarefa não aguardado continua válido: ao liberar o
 último handle, o runtime solicita cancelamento e aguarda a thread. `Future`,
 `Channel`, `Cell` e `AtomicU64` permanecem inalterados. Operações
-externas bloqueantes podem atrasar a conclusão. Tarefas não estão disponíveis
-com limite de fuel compartilhado. Futures com `await` usam o executor Tokio
+externas bloqueantes podem atrasar a conclusão. Tarefas e futuros compartilham
+o orçamento de execução quando o limite de combustível está ativo. Tarefas
+limitadas têm no máximo 64 execuções simultâneas por chamada. Futures com `await` usam o executor Tokio
 conforme a seção 32. `parallel_map` usa um pool reutilizável para trabalho puro.
 
 `(cell_new value)` cria uma célula compartilhada de tipo `(cell T)`.
@@ -920,6 +923,8 @@ contados como ignorados. A execução tem limite de combustível por caso.
 O fuzzing de mutação cobre lexer, parser, typechecker e hash, com semente
 reproduzível. Ele ainda não usa cobertura de código para orientar mutações.
 
+Os auxiliares de `stdlib/src/math.ax` chamados `std_checked_{add,sub,mul,div}_{u64,i64}` retornam `(result T str)`. Eles informam overflow e divisão por zero antes da operação. A divisão com sinal também rejeita o menor inteiro dividido por -1. A aritmética inteira comum mantém o comportamento modular.
+
 ## 29. Álgebra linear da biblioteca padrão
 
 `stdlib/src/linalg.ax` oferece produto escalar, soma e escala de vetores,
@@ -988,8 +993,8 @@ Futuros são reutilizáveis. Cada espera repete a execução e seus efeitos.
 Funções com `await` no corpo podem suspender em expressões, condições e
 laços. Operações síncronas continuam executando em
 threads bloqueantes. Chamadas inteiramente síncronas têm limite de 16
-execuções assíncronas simultâneas. A espera não está disponível com
-combustível compartilhado. Contratos, limites e passos de redução exigem
+execuções assíncronas simultâneas. A espera consome o mesmo orçamento de
+combustível da chamada. Contratos, limites e passos de redução exigem
 expressões puras. Expressões suspensas cujo tipo não pode ser inferido
 ainda retornam E5045.
 
@@ -1137,7 +1142,7 @@ truncamento (non-clamping) e `map_get` emite armadilha para chaves ausentes ou
 removidas. O backend usa memória linear limitada a 16 MiB e emite armadilhas
 `unreachable` previsíveis em erros de limite, chaves de mapa ausentes,
 divisores inválidos em `mod` e OOM do heap. Targets WASM não-WASI rejeitam
-todos os tipos de heap/compostos e `idiv`. Arquivos de texto suportam `fs_read`,
+tipos de heap e compostos. Divisão inteira, resto e conversões numéricas escalares são suportados. Arquivos de texto suportam `fs_read`,
 `fs_write`, `fs_exists` e `fs_delete` com caminhos relativos ao primeiro
 diretório preaberto (descritor 3). Structs e enums nominais agora são suportados
 em WASI (tanto na SSA via `lower_checked_function_with_context` quanto no
@@ -1186,7 +1191,7 @@ pilha e `Terminator::ReturnVoid` sse `return_type == Void`, auxiliares transitiv
 offset de valor 8, `drop_scopes` LIFO + `loop_scope_depths` em
 parâmetros/instruções/`move`/`match` e rebaixamento preguiçoso `I::If` para
 `select` com braços drop/`move`); Proprietários de layout fixo sem `Drop` próprio permitem mover campos e destruir os campos restantes. Movimentos de campos de tipos com `Drop` próprio continuam rejeitados. A atualização de um campo destrutível descarta o valor antigo após avaliar a substituição. Ciclos puros com coleções e referências suportadas em WASI usam limites de profundidade.
-Operações de rede continuam sem suporte em WASI. O arquivo de destino deve ser novo.
+A compilação WASI padrão não concede acesso à rede. O alvo explícito `axion wasm-net <file.ax> <function> <output.wasm>` produz um reactor experimental que importa uma operação de `axion_net_v1`. Ele aceita um prefixo puro seguido de uma operação terminal TCP de conexão, envio, recebimento, UDP de associação, envio, recebimento, consulta de endereço local ou fechamento, sem pós-condição. Strings e listas de bytes usam handles do host e o retorno é um handle de resultado do host. O incorporador deve fornecer os imports correspondentes e emitir uma armadilha em erros de protocolo. Os hosts de referência e o exemplo de loopback ficam em `crates/axion-wasm/examples`. Os hosts exigem uma lista explícita de endpoints numéricos permitidos, com limites de 16 sockets, 64 chamadas, 128 handles e 64 KiB por lista de bytes. Operações de socket têm timeout de cinco segundos. O recebimento UDP retorna um resultado com o endereço do remetente e a lista de bytes. A consulta de endereço local retorna o endereço associado sem autorizar seu uso como destino. A associação UDP, os destinos e os remetentes exigem entradas explícitas na lista de permissões. DNS e listeners ficam fora desta ABI. O incorporador também deve limitar a execução do guest. O arquivo de destino deve ser novo.
 
 Em ferramentas de projeto, `axion-pkg` oferece `init`, `tree`, `verify`,
 `AXION_PKG_CACHE`, verificação de tipos/traits duplicados e códigos de
@@ -1237,3 +1242,8 @@ lexicográfica dos campos. O host controla a autorização, negada por padrão.
 O verificador modela resultados externos como valores arbitrários. A compilação
 híbrida e a ABI WASM suportam subconjuntos restritos. Consulte
 [PTC](PTC.pt-BR.md) para conhecer os limites.
+
+Os alvos opcionais `wasm-strings` e `wasm-lists` expõem ABIs independentes sem imports para funções puras de strings e listas escalares. Os limites de memória, operações e requisitos do host estão em `docs/WASM_CORE_STRINGS.pt-BR.md` e `docs/WASM_CORE_LISTS.pt-BR.md`.
+
+
+O alvo opt-in `axion wasm-net-session` aceita chamadas TCP/UDP encadeadas, listeners TCP com IPs de entrada autorizados, registros DNS fornecidos pelo host, match de resultados, laços e contratos suportados. Ele importa `axion_net_v2`. O ABI e os limites estão em `docs/WASM_NETWORK_SESSIONS.pt-BR.md`. Os alvos core de strings e listas escalares também verificam pré e pós-condições suportadas em execução.

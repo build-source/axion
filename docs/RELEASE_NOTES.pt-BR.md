@@ -1,3 +1,23 @@
+# AXION v0.5.0
+
+[English](RELEASE_NOTES.md)
+
+Versão para Linux e Windows x86-64. Os pacotes incluem manifestos SHA-256 assinados.
+
+## Destaques
+
+- Compilação nativa, SSA, contratos e operações numéricas ampliados.
+- GPU OpenCL opt-in para o subconjunto documentado de funções numéricas puras.
+- Melhorias de memória sem GC, interoperabilidade e validação de backends.
+- Preparação de arquivos e validação de caminhos no AppContainer do Windows.
+- Exemplos MCP validados com finais de linha Windows e Unix.
+
+## Limites conhecidos
+
+A verificação formal cobre o subconjunto documentado. A GPU requer driver OpenCL compatível e as transferências podem torná-la mais lenta que a CPU. macOS fica fora do escopo desta versão. Use isolamento do sistema operacional para código não confiável.
+
+## Histórico da candidata
+
 # AXION v0.5.0-rc.1
 
 [English](RELEASE_NOTES.md)
