@@ -1,4 +1,4 @@
-# Official Specification of the AXION Language (v0.3)
+# Official Specification of the AXION Language (v0.5)
 
 [Português (Brasil)](https://github.com/build-source/axion/blob/main/docs/AXION_SPEC.pt-BR.md)
 
@@ -20,8 +20,8 @@ module      ::= import_decl* data_decl* (trait_decl | impl_decl)*
                 (const_decl | macro_decl)* (generic_decl | specialize_decl)* fn_decl*
 import_decl ::= '(' 'import' STRING ')'
 data_decl   ::= '(' 'type' IDENT type ')'
-              | '(' 'struct' IDENT field+ ')'
-              | '(' 'enum' IDENT variant+ ')'
+              | '(' ('struct' | 'affine_struct') IDENT field+ ')'
+              | '(' ('enum' | 'affine_enum') IDENT variant+ ')'
               | '(' ('generic_struct' | 'generic_enum') IDENT type_params member+ ')'
               | '(' 'instantiate' IDENT type_args IDENT ')'
 field       ::= '(' IDENT type ')'
@@ -29,11 +29,16 @@ variant     ::= '(' IDENT type? ')'
 member      ::= '(' IDENT type? ')'
 type_params ::= '(' 'types' IDENT+ ')'
 type_args   ::= '(' 'types' type+ ')'
-trait_decl  ::= '(' 'trait' IDENT ('(' IDENT type_args type ')')+ ')'
-impl_decl   ::= '(' 'impl' IDENT type ('(' IDENT IDENT ')')+ ')'
+trait_decl  ::= '(' 'trait' IDENT (associated_decl | method_decl)+ ')'
+associated_decl ::= '(' 'assoc' IDENT ')'
+method_decl ::= '(' IDENT type_args type ')'
+impl_decl   ::= '(' 'impl' IDENT type (associated_impl | method_impl)+ ')'
+associated_impl ::= '(' 'assoc' IDENT type ')'
+method_impl ::= '(' IDENT IDENT ')'
 const_decl  ::= '(' 'const' IDENT expr ')'
 macro_decl  ::= '(' 'macro' IDENT '(' 'params' IDENT* ')' expr ')'
-generic_decl ::= '(' 'generic' type_params fn_decl ')'
+generic_decl ::= '(' 'generic' type_params bounds? fn_decl ')'
+bounds      ::= '(' 'bounds' ('(' IDENT IDENT ')')+ ')'
 specialize_decl ::= '(' 'specialize' IDENT type_args IDENT ')'
 fn_decl     ::= '(' 'fn' IDENT params effects pre? ret post? body ')'
 params      ::= '(' 'params' param* ')'
@@ -47,8 +52,9 @@ post        ::= '(' 'post' expr ')'
 body        ::= '(' 'body' stmt* ')'
 
 type        ::= scalar | narrow | IDENT | 'str' | 'json' | 'bigint' | 'atomic_u64'
+              | '(' 'assoc' IDENT ')' | '(' 'project' IDENT type IDENT ')'
               | '(' ('list' | 'map' | 'option' | 'task' | 'channel' | 'cell' | 'box' | 'iter') type ')'
-              | '(' 'dyn' IDENT ')'
+              | '(' 'dyn' IDENT associated_impl* ')'
               | '(' 'result' type type ')'
               | '(' 'tuple' type+ ')'
               | '(' 'fn_type' type_args type ')'  (* zero parameters also allowed *)
@@ -56,6 +62,7 @@ type        ::= scalar | narrow | IDENT | 'str' | 'json' | 'bigint' | 'atomic_u6
               | '(' 'slice' scalar IDENT ')'
               | '(' 'mat' scalar IDENT IDENT ')'
               | '(' 'ptr' '(' 'reg' IDENT ')' perm '(' 'align' UINT32 ')' type ')'
+              | '(' 'ref' '(' 'reg' IDENT ')' '(' ('ro' | 'rw') ')' type ')'
 scalar      ::= 'u64' | 'i64' | 'f32' | 'f64' | 'bool' | 'void'
 narrow      ::= 'i8' | 'i16' | 'i32' | 'u8' | 'u16' | 'u32'
 perm        ::= '(' ('ro' | 'rw') ')' | '(' 'frac' UINT32 UINT32 ')'
@@ -143,15 +150,97 @@ A slice is modeled by address and length. The conditions checked by the native A
 
 In `reduce`, each term is checked for an arbitrary index of the range and the sum is an arbitrary value.
 
-The content of the slices and matrices, the floating-point values and the vectors are arbitrary in the proof. A floating-point comparison may have any result. Contracts cannot contain these values, memory reads or calls. An approval guarantees the entire contracts, booleans, loops and memory limits, and does not guarantee the numerical correctness of the result.
+Scalar reads from immutable input slices or matrices are related when their addresses, dimensions and indices match. The verifier retains the first 64 such reads for this purpose. Up to 64 recent stores to the same slice are related to subsequent loads in a straight-line block. Calls and control-flow boundaries discard this history. Other writable slice contents remain arbitrary in the proof. QF_BV models vector splats, loads, fused multiply-add and both reduction orders. QF_LIA also models integer vector lanes, loads and reductions. Floating-point vector arithmetic remains conservative in QF_LIA. Scalar f32/f64 comparisons follow IEEE-754 ordering, including NaNs and signed zeros. Scalar floating-point add, sub, mul, div, sqrt and fma are modeled with IEEE-754 rounding in QF_BV. NaN payloads remain arbitrary. QF_BV also models numeric casts, including saturating float-to-integer conversion. QF_LIA floating arithmetic and casts remain conservative. Acyclic boxed values are modeled by their contents. Recursive types remain unsupported. Contracts may use modeled scalar float operations. Collection membership and length can be modeled, while unsupported reads and calls are rejected. An approval guarantees the modeled contracts, loops and memory limits, and does not guarantee the numerical correctness of floating-point arithmetic.
 
-Types and operations outside of this subset generate an unsupported-resource diagnostic (for example, domain rules pure on `u64`/`i64`/`bool` are checked directly while handlers of `io`/`json`/`str`/`http` are validated by `axion-typeck` and executable tests). An unknown result from the solver or an execution failure prevents the approval.
+Types and operations outside of this subset generate an unsupported-resource diagnostic (for example, domain rules pure on `u64`/`i64`/`bool` are checked directly while handlers of `io`/`json`/`str`/`http` are validated by `axion-typeck` and executable tests). Flattened scalar `struct`/`affine_struct` and `Type::Tuple` values (`RefStep::Field | TupleIndex`, `Shape::Tuple`, `Value::Tuple` covering 1-element, multi-element, nested, and struct↔tuple layouts; empty tuples rejected with `E3002`; `new`, `field`, `with`, `move`, `select`, `post`, counterexamples, and `prove_while_progress` `scalar_leaves`) are encoded without `declare-datatype` so they verify in both `QF_BV` and `QF_LIA`. `axion-verify` supports local and interprocedural `Type::Ref` parameters (`ro`/`rw`, scalar, flattened scalar structs, and fixed-layout tuples; synthetic `@ref:{name}` roots, `post_env`+`post_refs` entry snapshot semantics for `(deref r)` in `post`, left-to-right call args, defensive `ref_paths_overlap` disjointness `E3002`, `f.pre` checked with swapped `refs`/`call_regions`, `f.post` assumed against pre-call callee env while havocing only `Rw` pointees conservatively via transitive `fn_may_mutate_rw_param`, void user calls in `Stmt::Do`/`(let _ void ...)`, multiple `(let _ T ...)` discards without shadowing, `assigned()`/`assigned_expr` recursing into `deref_set` target and `Rw`-ref args across loops/branches/expressions, `resolve_ref_root(module, ...)`, NLL-compatible `invalidate_synth_refs`, and `If` guarded branch path facts). `axion-verify` also supports `Type::Ref`-returning functions (`ro`/`rw`) with `supported_return_type`, `ReturnExpect`, entry-snapshot `@ref:param` vs return-time `@ref:result` in `post`, `RefReturnSummary { Exact, Origins }`, `infer_ref_return_summary` (depth 128 + cycle guard; conditional `Rw` origins support guarded writes and conservative writeback across calls. All possible origins remain borrowed. Aliases affected by a write are invalidated), `resolve_ref_alias_mut`, `hint_ref_shape`, and `Verifier::call_ref`, while rejecting dangling local/composite/`Frac`/nested/tail-recursive ref returns, ref-returning calls in contracts, `Permission::Frac`, nested refs, `Enum`/`Option`/`Result`/`match`/`try_let`, `rw`-ref calls in `and`/`or` `args[1..]` or `while.cond`, and unsupported `Drop` fields with `E3002` (fail-closed). Flattened enum encoding (no `declare-datatype`, works in both `QF_BV` and `QF_LIA`) supports `Option` (`0=Some, 1=None`), `Result` (`0=Ok, 1=Err`), and named `Enum` (`0..n-1`) via `EnumKind { Option, Result, Named(String) }`, `Shape::Enum`, and `Value::Enum`, rejecting empty enums and duplicate variant names (`E3002`). `tag_variants` supplies human-readable variant names in counterexamples, `default_value` fills inactive slots, conditional `eq_constraints` (`(=> (= ta i) ...)`) prevent inactive payloads from over-constraining `break`/`merge_loop_exits`, and `prove_while_progress` flattens enum `scalar_leaves`. Constructors (`some`/`none`/`ok`/`err`/`variant`), `hint_shape_in` (virtual arm payload bindings for `Option<i64>`), exhaustive canonically sorted `parse_match_arms`, `eval_match_value` (contract and statement modes with saved/restored `slices`/`refs`, N-way `merge_if_value`, `invalidate_synth_refs`, branch-guarded path facts), `eval_void_expr`/`eval_match_void` (`Stmt::Do` and `let _ void`), and `assigned_expr`/`expr_has_rw_ref_call`/`expr_mutates` cover `match` and `deref_set` (`infer_ref_return_summary::walk_stmts` rejects `TryLet`). `Stmt::TryLet` checks `self.function.post` on the `Err` branch (`result` uses `ret_ok_shape`) and binds `ok_payload` on the `Ok` branch. Pure, `Drop` structs and enums (`TypeDecl::Struct`/`TypeDecl::Enum` passing `shape_of_type`, valid `drop(self: T) -> void`, `eff (pure)`, `pre == None`) are accepted with implicit `Drop` edges added to `recursive_components` (`collect_drop_fns_for_type` recursing into `Type::Tuple`/`Option`/`Result`/`Enum`, and `stmt_drops` traversing constructors and `match` scrutinees/arms for `E3008` cycle detection); unsupported `Drop` fields remain rejected with `E3002`. The verifier also checks supported destructor preconditions and models I/O effects conservatively. An unknown result from the solver or an execution failure prevents the approval.
 
 ## 7. Types, regions and lexical loans
 
-The verifier resolves scalar, vector and pure call operations by signature. Reserved names for internal operations are rejected. Call cycles are accepted when all edges of the cycle are tail calls without pending postconditions. Calls accept value arguments (scalars, `str`, `json`, `(list T)`, `(map T)`) and pointer arguments `ro` or `rw` for slices or matrices, with return value. The pointer argument must be an available variable, with compatible permission, sufficient alignment and dimensions matching the length arguments. To pass a `rw` owner to a `ro` parameter, create a `borrow_ro` loan before. Exclusive arguments cannot have active loans or share region with another pointer argument of the call. The ABI checks overlap of exclusive ranges on the function's entry. The call's preconditions must be checked during execution or proven before eliminating the check.
+The verifier resolves scalar, vector and pure call operations by signature. Reserved names for internal operations are rejected. Direct call cycles are accepted with runtime depth limits for non-tail calls. Dynamic trait calls are bounded on recursive paths. Recursive function values, spawned tasks, lazy asynchronous calls and implicit destruction use bounded execution depth. Calls accept value arguments (scalars, `str`, `json`, `(list T)`, `(map T)`) and pointer arguments `ro` or `rw` for slices or matrices, with return value. The pointer argument must be an available variable, with compatible permission, sufficient alignment and dimensions matching the length arguments. To pass a `rw` owner to a `ro` parameter, create a `borrow_ro` loan before. Exclusive arguments cannot have active loans or share region with another pointer argument of the call. The ABI checks overlap of exclusive ranges on the function's entry. The call's preconditions must be checked during execution or proven before eliminating the check.
 
-A pointer can be transferred with `(let q <type> (move p))`. After the transfer, `p` becomes unavailable. A loan uses `(borrow_ro p)` or `(borrow_rw p)` during the initialization of a pointer-type variable. The destination type preserves region, alignment, and type of the element. Read-only loans can coexist. An exclusive loan requires permission `rw` and blocks access by the owner. An owner with shared loans cannot be written or transferred. Local loans cannot be moved or borrowed again. Pure functions can return views of parameters under the conditions of section 33. A local loan lasts until explicit termination or the end of the declaration block. Moves in loops and pointer reassignment are conservatively rejected.
+A pointer can be transferred with `(let q <type> (move p))`. After the transfer, `p` becomes unavailable. A loan uses `(borrow_ro p)` or `(borrow_rw p)` during the initialization of a pointer-type variable. The destination type preserves region, alignment, and type of the element. Read-only loans can coexist. An exclusive loan requires permission `rw` and blocks access by the owner. An owner with shared loans cannot be written or transferred. Local loans cannot be moved. They may be reborrowed with compatible permissions. A parent loan remains live until its descendants end, and an exclusive reborrow blocks access through its parent. Pure functions can return views of parameters under the conditions of section 33. A loan ends after the last statement in its declaration block that mentions it (with branch-aware NLL borrow release across `if`/`else`), or at explicit termination where supported. A mention inside a loop keeps the loan live through the enclosing loop. Moves of values created within an iteration are allowed. Moves of values captured by a loop and pointer reassignment are conservatively rejected.
+
+For value parameters and bindings, `(move x)` works in arbitrary expression
+positions (nested calls, builtins, constructors, closures, `try_let`, `match`
+arms, and conditions) with left-to-right linearity checking. A transferred
+binding may be initialized again with `set`, including branch-aware definite
+reinitialization across `if`; reading it before initialization is rejected.
+Non-fallthrough `break`/`continue` paths and loop `return` moves are tracked
+explicitly. Implicit value copies remain allowed for general value types for
+backward compatibility; opt-in non-`Copy` nominal types (`affine_struct` /
+`affine_enum`) and `Drop` types are move-only as described in section 15.
+
+Value borrows and interprocedural lifetimes use `(ref (reg <lt>) (ro|rw) <type>)`.
+`Permission::Frac`, `Type::Void`, `Slice`, and `Mat` inner types are rejected
+with `E2007`, and `Type::Ref` is forbidden inside containers, aggregates,
+nominal types, and closures (`E2007`). Supported builtins are
+`(ref_ro <place>)`, `(ref_rw <place>)`, `(deref <ref>)`,
+`(deref_set <rw_ref> <val>)`, `(ref_field <ref> <field>)`, and
+`(ref_tuple_get <ref> <idx>)`; explicit termination reuses
+`(do (end_borrow r))`. Loans for `Type::Ref` are path-aware (`FieldStep` paths
+tracked in a multiset `active_loans`): disjoint field and tuple borrows (such as
+`(ref_rw (field p x))` and `(ref_rw (field p y))`, nested `r.origin.x` /
+`r.origin.y`, disjoint `tuple_get`, disjoint `ref_field` reborrows from
+`rp: (ref (reg a) (rw) Point)`, and passing two disjoint `rw` refs to a 2-arg
+helper such as `swap`) are accepted, and reading a disjoint sibling field while
+one field is `ref_rw`-borrowed is allowed. Overlapping prefix paths (`p` vs
+`p.x`, duplicate `p.x`, `(deref rp)`/`(deref_set rp ...)` while `rp.x` is
+borrowed, `set p`, or moving a borrowed field) fail with `E2010`.
+Statement-boundary NLL and branch-aware `if`/`else` loan release handle
+path-aware loans automatically. `ro` references are `Copy`; `rw` references are
+move-only (and may be reborrowed via `ref_ro`/`ref_rw`). Borrow conflicts and
+use-after-move fail with `E2010`. Functions returning `(ref (reg L) ...)` must
+derive the returned reference exclusively from input `(ref (reg L) ...)`
+parameters: returning a dangling local reference or a multi-origin `rw`
+reference fails with `E2010`, while an `ro` return keeps all origin bindings
+borrowed in the caller until the returned reference ends. In the interpreter,
+`Type::Ref` uses `Arc<RwLock<Value>>` (`Send + Sync`) with deep-snapshot
+isolation for `post_env`. Native C (managed GC and `--no-gc`) lowers
+`Type::Ref` and all ref builtins using strict-aliasing-safe `AxRef`
+(`typedef void *AxRef;`, `memcpy` loads/stores), lazy COW path-unsharing
+(`AxRecord.shared` + `ax_unshare_k{id}` preserving disjoint borrows and
+isolating value copies), `AX_ROOT` interior-pointer rooting in managed GC,
+`--no-gc` `ax_scope_sweep` marking `*r`/`rw_ref_params`/loop-mutated outer
+refs/`Stmt::Reduce`, `Drop` on `deref_set` overwrite (new value written before
+dropping old), and `post` snapshot isolation. Acyclic, non-`Drop`, scalar or
+inline-struct `TypeDecl::Struct` types with C-padded size `<= 24` bytes are
+stored unboxed inline inside `AxCell.raw[3]` (`sizeof(AxCell) == 24` on 64-bit,
+`typedef struct { ... } AxStruct_{id};` with `_Static_assert`, `uint8_t _empty;`
+for 0-field structs, and topological `memcpy`-based `ax_pack_s{id}` /
+`ax_unpack_s{id}`), with `needs_mark = false`, `is_record = false`, zero
+`AX_ROOT` / `AxRecord.shared` / `ax_unshare_k`, and direct `&local_slot` /
+`offsetof` references. Cranelift lowers `Type::Ref` on non-entry functions
+(`Ro|Rw`, scalar, `qualify_struct`, and fixed-layout `qualify_tuple` inner
+types, `type_words = 1`, `dyn_call` extra args/return, and `ref_tuple_get` with
+`E5006` on invalid/OOB index), WASI lowers `Type::Ref` (`Ro|Rw` in
+`wasi_supported_type_inner`, including `ref_tuple_get`, with
+`wasi_records::clone_record()` and 5-boundary type-directed deep clones;
+non-WASI WASM and WASI entry functions still reject `Type::Ref`; the Cranelift aggregate API accepts independently staged reference arguments and returns validated owned snapshots), and
+`axion-verify` supports `Type::Tuple`, `ref_tuple_get`, local/interprocedural
+`Type::Ref` parameters, `Type::Ref`-returning functions (`ro`/`rw`,
+`RefReturnSummary { Exact, Origins }`, conservative `fn_may_mutate_rw_param`,
+entry-snapshot `@ref:param` vs return-time `@ref:result` in `post`), flat
+`Option`/`Result`/`Enum` ADTs, `match`, `Stmt::TryLet`, and supported `Drop` structs and enums recursing through
+`Type::Tuple`/`Option`/`Result`/`Enum` for `E3008`
+(empty tuples, empty enums, duplicate variant names,
+dangling/composite/`Frac`/nested/tail-recursive ref returns,
+unsupported `Rw` origins, ref-returning calls in contracts, and unsupported reference or recursively shaped `Drop` fields remain
+rejected with `E3002`).
+
+Task handles `(task T)` are affine move-only values: `task_await` consumes
+the handle, whereas `task_cancel` observes it without consuming (so
+`(do (task_cancel job)) (return (task_await job))` is valid). Implicitly
+copying a `(task T)` handle is rejected with `E2010`, while discarding an
+unawaited task handle remains valid per section 17. `Future`, `Channel`,
+`Cell`, and `AtomicU64` retain their existing copy/handle semantics.
+
+Partial field moves are supported via `(move (field x a))` and
+`(move (tuple_get t 0))`, including nested paths. After moving a field or
+element, unmoved sibling fields remain readable, while reading a moved or
+partially-moved value or moving the same path again is rejected with `E2010`.
+`(with x f new_val)` rebuilds a struct when only field `f` was moved, and
+`set` fully reinitializes a moved or partially-moved binding (with
+branch/`match` union joins of moved field sets). The old value of a replaced destructible field is dropped after the replacement is evaluated. A moved-out field has no remaining drop obligation.
 
 Regions with exclusive or fractional permission cannot appear in more than one pointer parameter. Distinct regions represent non-overlapping memory and this condition must be ensured by the caller. A fractional permission must be positive and at most 1. Fractional permissions grant read access.
 
@@ -200,7 +289,7 @@ Terms can read slices, call pure functions and use other variables. They cannot 
 - `(div a b)` calculates the floating-point quotient.
 - `(sqrt a)` calculates the square root.
 
-`fma`, `div` and `sqrt` follow the IEEE 754 standard and accept only `f32` or `f64`, with the same type in all operands. Floating-point division by zero results in infinity or NaN and the square root of a negative number results in NaN.
+`fma`, `div` and `sqrt` follow the IEEE 754 standard and accept only `f32` or `f64`, with the same type in all operands. Floating-point division by zero results in infinity or NaN and the square root of a negative number results in NaN. On x86_64 hosts where runtime feature detection reports `fma`, both `axion-cranelift` (`fma_f32`/`fma_f64`) and `axion-runtime` (`fma_f32_hw`/`fma_f64_hw`) dispatch to hardware `_mm_fmadd_ss`/`_mm_fmadd_sd` intrinsics to guarantee single rounding even in unoptimized debug builds (avoiding the MinGW-w64 `fma`/`fmaf` misrounding bug).
 
 ### Comparison, selection and conversions
 
@@ -210,7 +299,7 @@ Terms can read slices, call pure functions and use other variables. They cannot 
 - `(abs a)` preserves the type. For `u64` it is the identity. For `i64`, the minimum representable remains the same by wraparound. For floats, the sign is removed.
 - `(cast type value)` converts between `u64`, `i64`, `f32` and `f64`. Between 64-bit integers, it preserves the bits. Conversions from float to integer truncate toward zero and saturate at the destination limits, with NaN converted to zero. Conversions to float follow the precision of the destination.
 
-The SMT verifier models conversions between integers exactly. Values from float conversions are arbitrary in the proof. Conversions involving floats are rejected in verified contracts.
+The SMT verifier models integer conversions exactly. QF_BV models floating conversions with round-to-nearest-even or saturating truncation toward zero, including NaN to zero for integer destinations. QF_LIA treats floating conversions as arbitrary in bodies and rejects them in contracts.
 
 ### Default order
 
@@ -336,7 +425,7 @@ The example [builddb_crud.ax](https://github.com/build-source/axion/blob/main/ex
 
 ## 14. Loop Control
 
-`(break)` ends the innermost loop. `(continue)` advances to the next iteration. Both are valid within `loop` and `while`; outside of them they generate E2017. The runtime and native numeric backend execute these commands on the supported subset. The SMT checker still rejects them.
+`(break)` ends the innermost loop. `(continue)` advances to the next iteration. Both are valid within `loop` and `while`; outside of them they generate E2017. The SMT checker tracks their separate exit and back-edge paths for supported integer expressions.
 
 ## 15. Domain Types and Specialization
 
@@ -359,7 +448,7 @@ followed by `(generic_struct Pair (types A B) (first A) (second B))`
 `generic_enum` works the same way for variants. Functions use
 `(generic (types T) (fn identity ...))` and
 `(specialize identity (types u64) identity_u64)`. The specialization is explicit.
-There is no automatic inference, constant parameters, or recursively generic types.
+Use `(infer identity value)` to specialize from typed arguments. Calls with known return types, nested inferred calls, function references and supported scalar expressions can also supply argument types. The compiler reuses identical specializations and accepts up to 256 inferred instances per file. Each instance is limited to 4,096 type nodes and depth 64. All type parameters must be determined by the arguments. Ambiguous literals and expressions must first be bound to typed variables. Constant parameters and recursively generic types are not supported.
 Generic declarations are local to the file.
 
 Traits describe pure methods. `(trait Described (describe (types Self) str))`
@@ -368,11 +457,69 @@ and `(impl Described Event (describe describe_event))` allow
 function with a compatible signature. The dispatch is resolved during source analysis.
 Trait objects are also available in section 21.
 
+Traits can declare associated types with `(assoc Item)`. An implementation
+defines the type with `(assoc Item u64)`. In trait methods, `(assoc Item)`
+refers to the implementation's type. Use `(project Source Counter Item)`
+in a concrete signature.
+
+A generic function can declare `(generic (types T) (bounds (T Source)) (fn ...))`.
+Explicit and inferred specializations require the trait implementation.
+Within the generic body, `(dispatch Source T read value)` is resolved during
+specialization. `(project Source T Item)` can also appear in generic function
+types. Dynamic trait objects with explicit `(assoc Item Type)` bindings are
+described in section 21.
+
 `(tuple u64 str)` is built with `(tuple 1 "a")` and accessed by
 `(tuple_get pair 0)`, with literal index. Short integers are types of
 interpreter value, with modular arithmetic on the declared width.
 Use `(cast i32 x)` for explicit conversion. Native and SMT support for these
 types is still limited.
+
+Opt-in non-`Copy` nominal types are declared with `(affine_struct Name (f T) ...)`
+and `(affine_enum Name (V T?) ...)`, marking them move-only (`affine: bool`,
+included in the type hash only when `true` for hash stability). Existing
+`struct`, `enum`, `str`, `list`, and `map` remain copyable by default to
+preserve `stdlib` compatibility. A recursive cycle-guarded `is_non_copy` check
+propagates across `Struct`, `Enum`, `Tuple`, `Option`, `Result`, `List`, `Map`,
+and `Boxed`; dynamically dispatched types with a matching `Drop` implementation are also move-only. Implicitly copying a non-`Copy` value fails with `E2010` (requiring
+`(move x)` or `ref_ro`/`ref_rw`). Non-`Copy` elements are forbidden in `list`,
+`map`, `box`, `cell`, and `channel`. `dyn_new` also accepts nominal types with direct or nested `Drop` implementations.
+
+The built-in `Drop` trait defines destructor signature `(drop (types Self) void)`
+and is implemented via `(impl Drop MyType (drop my_drop_fn))`. `Drop` is
+restricted to nominal `Struct`/`Enum` types and is unique per type (`E2020`).
+Any `Drop` type is automatically non-`Copy`. Destructor functions may declare
+`(eff (pure))` or `(eff (io))`; any function owning or dropping a `Drop` type
+(directly or transitively) must declare all non-`pure` effects of its
+destructor (`E2001`). Partial moves out of `Drop` types are rejected (`E2010`,
+analogous to Rust `E0509`). Implicit destructor edges participate in recursion analysis and are bounded at execution. Inside `my_drop_fn(self: T)`, `self` does not
+re-invoke its own destructor (only its drop-carrying fields are dropped on exit).
+Destructors run in deterministic LIFO order across block exit, `return`,
+`try_let` `Err`, `break`/`continue`, `set`/`deref_set` overwrite (RHS/new value written before dropping the old
+value), `_`/`do` discard, `match` arm exit, and tail calls in the
+interpreter (`axion-runtime`), native C (managed GC and `--no-gc`, allowing
+deterministic-valid `Drop` impls), and WASI Preview 1 (transitive
+`(drop_fn_idx, drop_fields_fn_idx)` helpers and LIFO `drop_scopes`; non-WASI
+WASM supports pure `Drop` in fixed-layout values with restricted moves). Fields and items drop in reverse declaration
+order. `axion-verify` accepts supported `Drop` structs and enums
+(`validate_drop_impls` allowing `TypeDecl::Enum`, `collect_drop_fns_for_type`
+recursing into `Type::Tuple`/`Option`/`Result`/`Enum`, `stmt_drops` traversing
+constructors and `match` scrutinees/arms, implicit `Drop` edges for `E3008`
+cycle detection). It checks destructor preconditions at each drop and verifies
+modeled destructor bodies independently. Unsupported effects and field types
+are rejected with `E3002`. In Cranelift, `collect_drop_impls` replaces
+`collect_drop_types` and pure `Drop` destructors execute in deterministic LIFO
+order (`DropFlagTree`, `DropEntry`, `drop_scopes`, `LoopTarget.scope_depth`,
+`emit_drop_raw_words` in reverse field/element order with tagged dispatch and
+immediate non-zero status propagation) across all 12 drop sites including
+repeated `let _`, `TryLet` `Err`, `Set` RHS-first and self-move, `deref_set`,
+`Stmt::Do`, `Return`, `If`, `While`/`Loop`/`Break`/`Continue`, `match` arm
+scopes, and lazy CFG `select`; Cranelift still rejects `(eff (io))` `Drop`
+(`validate`) and non-pure `Drop` in Cranelift `dyn_new` with `E5002`,
+and bounds recursive calls in destruction paths with `E5015` when the depth limit is reached. `JitCache` (`cache_metadata.rs`)
+collects `Drop` destructor names from `params` (skipping top-level drop on
+param 0 of its own `Drop::drop`), `ret`, `Let`/`TryLet`, and `new`/`variant` so
+editing a `Drop::drop` body invalidates cached `CompiledFunction` entries.
 
 See [domain_types.ax](https://github.com/build-source/axion/blob/main/examples/domain_types.ax) and
 [generics_traits.ax](https://github.com/build-source/axion/blob/main/examples/generics_traits.ax).
@@ -390,8 +537,15 @@ or `capture`.
 The post-condition comes after `(ret T)`. The name `result` represents the return and
 parameters represent their input values. The interpreter checks the
 post-condition on each return. The SMT verifier supports the scalar
-verifiable fragment. The C backend checks postconditions at runtime. The coverage of Cranelift depends on the compiled subset. Direct or mutual recursive calls in return position use a trampoline.
-Cycles with non-final calls or pending postconditions are rejected.
+verifiable fragment. The C backend checks postconditions at runtime. The coverage of Cranelift depends on the compiled subset. Cranelift supports observational snapshots of fixed-layout values with `Drop` without destroying contract snapshots. Direct or mutual recursive calls in return position use a trampoline.
+Direct non-tail calls and calls with pending postconditions are permitted. Non-tail call depth is bounded at runtime. Lazy asynchronous calls, function values, spawned tasks and implicit destruction may participate in recursive cycles, subject to backend depth and task limits.
+Recursion cycle analysis tracks calls through `dyn_call` (via
+resolved implementor targets in `dyn_call_targets`) as well as non-tail return
+builtins (`parallel_map`, `task_spawn_io`, `async`, `fnref`, and `capture`);
+`dyn_new` does not create recursion edges. Move and loan checking tracks `while`
+loop entries before condition evaluation, re-checks the target root after
+evaluating the value expression on the `with` partial-move fast path, and
+threads move mode through `resolve_ptr_arg`.
 
 `(const Factor 3)` and `(constant Factor)` replace a literal. A macro
 `(macro square (params x) (mul x x))` is used by `(expand square 4)`.
@@ -416,9 +570,16 @@ until receiving a value or until the channel is closed and becomes empty, and re
 
 `(task_spawn (fnref f) args...)` starts a pure function. For functions with
 effects, use `(task_spawn_io name args...)` and declare their effects in the caller.
-`(task_await job)` waits for the result and can only be used once per
-task. `(task_cancel job)` requests cooperative cancellation. When releasing the
-last handle, the runtime requests cancellation and waits for the thread. External
+Task handles `(task T)` are affine move-only values: `(task_await job)`
+consumes the handle (marking it moved so it can only be awaited once per task),
+and `(task_cancel job)` requests cooperative cancellation while observing the
+handle without consuming it (so `(do (task_cancel job)) (return (task_await job))`
+is valid). Implicitly copying a `(task T)` handle is rejected with `E2010`. Handles can be moved
+through function parameters, results and block assignments. They cannot be
+implicitly copied or stored in collections.
+Discarding an unawaited task handle remains valid: when releasing the last
+handle, the runtime requests cancellation and waits for the thread. `Future`,
+`Channel`, `Cell`, and `AtomicU64` remain unchanged. External
 blocking operations can delay completion. Tasks are not available
 with shared fuel limit. Futures with `await` use the Tokio executor
 as per section 32. `parallel_map` uses a reusable pool for pure work.
@@ -444,11 +605,16 @@ See [tasks.ax](https://github.com/build-source/axion/blob/main/examples/tasks.ax
 
 `(process_run programa args)` requires io, receives `(list str)` and returns JSON
 with success, code, stdout, stderr and truncated. It does not use shell. Each stream
-is limited to 4 MiB in capture. The process may block until completion.
+is limited to 4 MiB in capture. The host must set `AXION_ALLOW_PROCESS=1`.
+On Unix, execution and pipe draining have a 15-second deadline. On timeout the
+process group is terminated and E5042 is returned. Other platforms currently
+return E5042 for this operation.
 
 `(http_request método url corpo)` requires io and returns JSON with status and body.
-Accepts HTTP and HTTPS, without redirection, with a 15-second timeout and a limit
-of 4 MiB. The body is UTF-8 text. Transport errors generate
+Accepts HTTP and HTTPS, without redirection or environment proxies, with a
+15-second timeout and a limit of 4 MiB. Resolved non-public destinations are
+denied by default. The host may explicitly allow them with
+`AXION_HTTP_ALLOW_PRIVATE=1`. The body is UTF-8 text. Transport errors generate
 structured diagnostics.
 
 `(ffi_call biblioteca símbolo palavras)` requires `(eff (io) (ffi))` and receives
@@ -458,6 +624,19 @@ reliable libraries with a symbol that implements exactly
 the expected quantity by the function. The library cannot retain the pointers.
 Loading incompatible native code may terminate the process or corrupt
 memory. The API does not infer C signatures, size, or structure layout.
+The host must set `AXION_ALLOW_FFI=1` before using FFI. Disabled host capabilities
+produce E5047. These switches do not provide a sandbox for untrusted code.
+
+`axion sandbox-run file.ax [--read-only path ...] [-- args...]` requires
+an operating-system sandbox. Linux uses Bubblewrap with isolated namespaces
+and read-only mounts. Windows uses an AppContainer without network capabilities
+and a Job Object. The source and explicitly supplied files are copied into a
+read-only staging directory on Windows. Additional Windows inputs must be files
+under the source directory, or DLLs staged at the root. Supply required DLLs
+explicitly. Both platforms limit output, memory and elapsed time. Linux also
+limits CPU time. Windows AppContainers may access resources whose ACLs already
+grant access to the package or its SID. Cleanup after abrupt host termination
+is best effort. Unsupported systems fail without direct execution.
 
 ## 19. Additional Mathematics
 
@@ -507,12 +686,70 @@ limits binary and text data to 1 MiB, with up to 100,000 elements and
 
 ## 21. Trait objects and allocated values
 
-`(dyn Labelled)` represents a trait object. Each method must receive
-`Self` as the first parameter and cannot use `Self` in the other parameters
-or in the return. The implementations must point to pure functions.
-`(dyn_new Labelled Event event)` packages a concrete value and
-`(dyn_call object label)` selects the implementation in execution. Arguments
-additional come after the method name. See
+`(dyn Labelled)` represents a trait object. For traits with associated types,
+use `(dyn Trait (assoc Item Type)...)`; bindings are canonicalized in sorted
+order by associated type name for parsing, emission, hashing, equality, and
+type inference. Duplicate, unknown, missing, or non-concrete associated type
+bindings are rejected with `E2020`. Each method must receive `Self` as the
+first parameter and cannot use `Self` in the other parameters or in the return;
+object-safety checks also inspect nested `(dyn ...)` bindings. The
+implementations must point to pure functions. `(dyn_new Labelled Event event)`
+packages a concrete value (including compound concrete types) and infers the
+canonical associated type bindings from the matching `impl`.
+`(dyn_call object label)` selects the implementation at runtime, substituting
+associated types in parameters and return type. Additional arguments come after
+the method name. Trait method signatures are validated even for traits with no
+`impl`s yet (`validate_trait_type`, including recursive `Type::Projection`
+traversal in `contains_self`, `replace_trait_types`, and `associated_items`).
+`(assoc ...)` is rejected outside trait method signatures (`E1010`). Reserved
+type names (`Self`, `bigint`, `atomic_u64`, scalar/narrow primitives, `str`, and
+`json`) cannot be redeclared as nominal or alias names
+(`is_reserved_type_name`). Type definitions obey nesting and node budgets
+(`MAX_NESTING = 64`, `MAX_TYPE_NODES = 4096`), generic function specialization
+enforces type-size budgets (`E1019`), and duplicate `specialize` declarations or
+instance-name collisions are rejected (`E1018`). Trait objects execute in the interpreter (`axion-runtime`) and
+in the native C backend via unboxed value `AxDyn`
+(`{ AxCell value; const AxDynVtable *vtable; }`, boxed via `ax_dyn_box` only
+inside `AxCell.p`) and typed direct vtable function pointers
+(`typedef void (*AxDynFn)(void);`, passing `AxCell` payload as 3 register
+`uint64_t` arguments `raw[0..3]` with `AX_ROOT(self)` in `ax_dyn_fn{id}`) in
+both managed GC and `--no-gc` deterministic modes (validated differentially and
+with ASan/UBSan). Cranelift also supports allocation-free, SSA register-promoted fixed-layout
+native value `struct`s and `Type::Tuple` (`TupleLayout`, `qualify_tuple` for
+1-element, multi-element, nested, and struct↔tuple layouts; empty tuples and
+entry params/returns rejected with `E5002`; cycle detection; `ref_tuple_get`
+with `E5006` on invalid/OOB index; `store_to_ref` for `Type::Tuple`; capped at
+`MAX_STRUCT_WORDS = 64`) on non-entry helpers and locals (`new`, `field`,
+`with`, `select`, `let`, `set`, `return`, `move`; entry functions remain
+scalar/slice ABI). Cranelift also lowers fixed-layout ADTs (`Option`, `Result`,
+`Enum`) via `TaggedLayout` (`Option`: None=0/Some=1, `Result`: Err=0/Ok=1,
+`Enum`: 0..n-1; raw `I64` bit-patterns / `ScalarType::U64` when embedded;
+zero-filled trailing payload words; capped at `MAX_STRUCT_WORDS = 64`; empty
+enums, cycles, and `is_entry == true` ADTs rejected with `E5002`),
+`SlotKind::Tagged`, `CallValue::Tagged`, `tagged_locals` retained at all scope
+exits, `some`/`none`/`ok`/`err`/`variant`, lazy CFG exhaustive `match`
+(returning Scalar/Struct/Tuple/Tagged/Ref/Dyn/Void; virtual arm binding
+inference; borrowed arm bindings), size-safe `Stmt::TryLet` (zero-filled `Err`
+early return into `self.out`), `select`, and `Ref` projections. Pure `Drop`
+structs and enums run deterministic LIFO destructors (`collect_drop_impls`,
+`DropFlagTree`, `DropEntry`, `drop_scopes`, `LoopTarget.scope_depth`,
+`emit_drop_raw_words`, lazy CFG `select`); `(eff (io))` `Drop` remain rejected with `E5002`, and bounds recursive calls in destruction paths with
+`E5015` (`cache_metadata.rs` tracks `Drop` destructor dependencies so
+`JitCache` invalidates on `Drop::drop` edits; `Lower::hint_in` no longer
+guesses scalar arg types for known callees). On top of those
+structs, tuples, and tagged ADTs, Cranelift lowers `dyn Trait` as an
+inline fixed-width `1 + K` fat value `(vtable, payload[0..K])` over scalars,
+native value structs, fixed-layout tuples (`DynConcrete::Tuple`), AND tagged
+ADTs (`DynConcrete::Tagged`,
+`K = max(1, max word_count(imp.for_type))`, capped at
+`MAX_DYN_PAYLOAD_WORDS = 16`, zero stack pointers, zero heap allocation,
+trampolines emitted only when `concrete_words < K && extra_words > 0`) in both
+JIT and AOT `ObjectModule` (`.data.rel.ro`), including multi-method traits,
+associated types, and `pre`/`fuel` status propagation; non-scalar structs (e.g.,
+`str` fields) and `str`/`list` concrete types fall back cleanly to native C.
+A vtable drop slot dispatches destructors in Cranelift and native C. Cranelift uses generated drop glue for nested pure destructors. A trait object is move-only when its concrete value has a direct or nested `Drop`. WASI also uses a vtable drop slot for direct and nested destructors. Non-WASI WASM rejects trait objects with `E5060`. `JitCache` hashes `traits`/`impls` and follows `dyn_new` to methods and destructors.
+WASI also lowers `dyn Trait` via `TableSection` (`funcref`) and `call_indirect`
+(see section 34); non-WASI WASM and generic SSA do not yet lower `dyn`. See
 [dynamic_traits.ax](https://github.com/build-source/axion/blob/main/examples/dynamic_traits.ax).
 
 `(box T)` stores a value in the heap with reference count.
@@ -693,14 +930,25 @@ numeric and the typed matrices of section 10.
 
 `axion wasm program.ax function output.wasm` generates a WebAssembly module
 validated for the selected function. The export has the same name as the function.
-The backend accepts scalar pure functions without contracts, direct calls
-acyclic, basic arithmetic, comparisons, if, while, break and continue.
-Instructions outside of this subset generate E5060.
+The backend accepts pure scalar functions with runtime preconditions and
+postconditions, direct calls, basic arithmetic, comparisons, if, while, break
+and continue. Direct and mutual scalar recursion is limited to 64 active
+calls in core WASM and WASI. The exported entry resets the counter after a trap. Pure cycles with fixed-layout
+values are also supported when the module has no `Drop` implementation. References,
+managed collections and effectful cycles remain outside this path.
+
+Finite trees of scalar structs, tuples, options, results and enums use the
+fixed-layout ABI. Multiword values are represented by i64 descriptors into
+exported linear memory. The `__axion_alloc_words` export allocates words.
+Pure nested destructors are supported with restricted moves and updates.
+The memory is limited to 16 MiB. References, managed collections, trait
+objects and I/O destructors remain unsupported in this ABI. Unsupported
+instructions generate E5060.
 
 u64 and i64 use the WebAssembly i64 type. In JavaScript, use BigInt and
 `BigInt.asUintN(64, value)` to interpret u64 results. Bool uses i32
-with values 0 and 1. f32 and f64 use the corresponding types. The backend
-does not yet provide linear memory for composite values or components WASI.
+with values 0 and 1. f32 and f64 use the corresponding types. WASI Preview 1
+is available through the separate `axion wasi` command.
 
 ## 31. Protobuf Value
 
@@ -745,20 +993,41 @@ still return E5045.
 
 ## 33. Loan closure
 
-`(do (end_borrow q))` closes an active local loan within the scope of the function.
+`(do (end_borrow q))` closes an active local loan (pointer borrow or
+`Type::Ref` value borrow) within the scope of the function.
 After closure, the name q cannot be used and the owner recovers
 the corresponding permission. Multiple shared loans need
 to be closed individually. The verifier rejects closures
 duplicates and terminations within branches or links.
 
-A pure function without contracts can return a `borrow_ro` view or
-`borrow_rw` of a pointer parameter. All returns must borrow
-the same parameter and preserve region, alignment, and type of the element.
-The caller associates the view with a variable and maintains the borrowed
-until it terminates. The native backend supports these views in
-the subset of memory that compiles. The model continues lexical and covers
-slices and arrays. General references to values and lifetime inference
-are still not available.
+Pure view functions with `(eff (pure))` or `(eff (pure) (simd N))` and
+optional `(pre ...)` preconditions (postconditions `(post ...)` remain
+rejected) can return a `borrow_ro` or `borrow_rw` view of a pointer parameter,
+including direct returns of local borrow aliases such as `(return v)`.
+Returns may derive from multiple parameters with the same region, alignment
+and element type. Local reborrows and calls to pure region-view functions—including
+nested view calls passed as pointer arguments—propagate all possible origins
+with recursive permission, origin, and disjointness checks. The caller keeps
+every possible source borrowed until the view terminates. Exclusive returned
+views require a single source. Cyclic origins, `local = (move p)` borrows, and
+unknown origins are rejected. Last-use inference operates at statement
+boundaries within the declaration block. The model covers slices and matrices. Value borrows `(ref (reg L) (ro|rw) T)`
+follow the path-aware and interprocedural lifetime rules of section 7 (lowered
+in the interpreter, native C GC/`--no-gc`, Cranelift non-entry functions
+including `ref_tuple_get`, and WASI non-entry functions; `axion-verify`
+supports `Type::Tuple`, `ref_tuple_get`, local/interprocedural `Type::Ref`
+parameters, `Type::Ref`-returning functions (`ro`/`rw`, `RefReturnSummary`),
+flat `Option`/`Result`/`Enum` ADTs, `match`, `Stmt::TryLet`, and supported `Drop` structs and enums recursing through
+`Type::Tuple`/`Option`/`Result`/`Enum` while rejecting empty tuples, empty
+enums, duplicate variant names, dangling/composite/`Frac`/nested/tail-recursive
+ref returns, unsupported `Rw` origins, ref-returning calls in contracts, and unsupported `Drop` fields with
+`E3002`; non-WASI WASM and WASI entry functions still reject `Type::Ref`; the Cranelift aggregate API accepts independently staged reference arguments and returns validated owned snapshots).
+
+The verifier models primitive JSON constructors, type queries, conversions, symbolic lookups and updates. Dynamic parsing requires a validity proof. Symbolic serialization is conservatively abstracted, and bounded round trips retain the original value. It models string equality, Unicode scalar counts, concatenation, and observed prefix, suffix, and substring predicates. Other string transformations remain conservative. It guards mutations in short-circuit operands and loop conditions. For simple integer loop bounds it attempts to infer an invariant and proves it before use. It also relates bounded store histories across conditional branches.
+
+Reference-valued `match` supports direct reference projections. Read-only and mutable branches may have multiple origins. The caller retains
+all possible mutable loans. Calls and moves in reference match arms are currently
+unsupported.
 
 ## 34. Executables and WASI
 
@@ -768,8 +1037,71 @@ or bool. The built-in runtime accepts other types. The command does not overwrit
 the destination. The lower byte of the integer return is the
 output code for integer returns. The Cranelift backend complies with the numeric subset and the
 C backend adds scalar functions, strings, contracts, console,
-arguments, environment, files, JSON and persistent JSON database. JSON requires
-`libjson-c.so.5` in the compilation and execution system. The native database uses
+arguments, environment, files, JSON, persistent databases, structured results,
+and native tasks with supported scalar and compound values. Native tasks
+accept first-class function references or captures and use cooperative cancellation.
+The C backend also supports boxed recursive values and reusable futures with
+async calls, delays, joins and awaits. Native C supports deterministic
+`Drop` destructors (GC and `--no-gc`) and lowers `Type::Ref` (and all ref
+builtins) via strict-aliasing-safe `AxRef` (`typedef void *AxRef;`, `memcpy`),
+lazy COW path-unsharing (`AxRecord.shared` + `ax_unshare_k{id}`), `AX_ROOT`
+interior-pointer rooting in GC, `--no-gc` `ax_scope_sweep` marking, `Drop` on
+`deref_set` overwrite (new value written before dropping old), and `post`
+snapshot isolation. Acyclic, non-`Drop`, scalar/inline-struct structs with
+C-padded size `<= 24` bytes are stored unboxed inline inside `AxCell.raw[3]`
+(`sizeof(AxCell) == 24` on 64-bit, `AxStruct_{id}` with `ax_pack_s{id}` /
+`ax_unpack_s{id}`, `owned_lists` using `ax_list_owned_cells_new()` `owned == 2`
+for inline-struct elements). Owned `AxMap` instances (`v->owned != 0`, covering
+`owned == 1` and `owned == 2`) maintain an O(1) FNV-1a open-addressing hash
+index (`hcap`, `tombs`, `index`, `hashes`, `sorted`) with lazy deterministic
+in-place heapsort (`ax_map_sort_owned`) called in
+`ax_map_keys`/`ax_map_copy`/`ax_map_set`/`ax_map_del` (preserving the sorted
+invariant and untouched `owned == 0` binary search), and unique `owned_maps`
+updates use single-lookup RMW (`ax_map_get_mut`). `AxDyn` is an unboxed value
+type (`{ AxCell value; const AxDynVtable *vtable; }`, boxed via `ax_dyn_box`
+only inside `AxCell.p`, with `ax_dyn_ptr_mark` for mark sites) whose vtable
+uses typed direct function pointers (`typedef void (*AxDynFn)(void);`, dead
+`ax_dyn_call` removed) passing the `AxCell` payload as 3 register `uint64_t`
+arguments (`raw[0..3]`) with `AX_ROOT(self)` in `ax_dyn_fn{id}`. Under
+`--no-gc`, `AX_ROOT` is a no-op, `ax_since_gc` increments and manual `AxRoot`
+cleanup blocks in `collections.c` are skipped under `AX_DETERMINISTIC`, an
+`if (!ax_scope_is_empty(ax_frame))` fast path guards `ax_next_mark_epoch` +
+`ax_mark_k*` + `ax_scope_sweep`, and deterministic leaf functions without
+allocations or calls omit `ax_scope_mark`/`ax_scope_rewind`. `runtime.c`
+guards `<unistd.h>` under `#ifdef _WIN32` (`<io.h>` + `#define unlink _unlink`)
+and replaces `snprintf` in `ax_u64`/`ax_i64` with a fast `INT64_MIN`-safe
+base-10 formatter, and Axion-namespaced threading primitives under
+`#ifdef AX_THREADS` (a Win32 shim using `SRWLOCK`, `CONDITION_VARIABLE`,
+`SleepConditionVariableSRW`, `GetTickCount64()`, `_beginthreadex`,
+`WaitForSingleObject`/`CloseHandle`, and `Sleep`, plus POSIX `#else` inline
+wrappers; `runtime.c`, `tasks.c`, `shared.c`, `collections.c`, and `json.c` no
+longer call raw `pthread_*`/`clock_gettime`/`nanosleep`/`ETIMEDOUT` outside
+`runtime.c`'s `#else` block), marking `ax_fuel_enabled` cold via
+`__builtin_expect` in `ax_tick`. In `native_c`, `dyn_call` omits redundant
+vtable null/bounds checks, a closed-world `allocation_free_fns` fixed-point
+extends `allocation_free_iteration` to scalar/inline-struct `dyn_new`,
+allocation-free `dyn_call`, direct calls, and `Type::DynTrait` locals/sets
+(omitting `ax_scope_mark`/`ax_scope_is_empty` and gating unmetered loop
+specialization on `!self.uses_tasks && !self.module_uses_tasks`), a static
+call-graph DAG max-depth check (`<= 256`) emits `ax_tick()` without
+`ax_enter()`/`ax_leave()` TLS depth on bounded DAGs, and small
+(`f.body.len() <= 8`) non-entry `current_fn_alloc_free && current_fn_depth_bounded`
+AST functions are emitted `static inline`. On Windows, Cranelift `link` falls back from MSVC `cl` (`NotFound`) to
+`link_source` (`clang` or MinGW-w64 `gcc`, passing `entry.o` for GCC /
+`entry.obj` for Clang), and native C linking prefers `clang` and falls back to
+MinGW-w64 `gcc` (`-O0 -g3 -fno-omit-frame-pointer` without `.pdb` on debug,
+`-O3` on release; `AX_THREADS`, `AX_JSON`, `AX_DB`, and `AX_FFI` are supported by the Windows C backend). In `axion-runtime`, HTTP responses use buffered single
+`write_all` writes and RFC 7230 §6.6 `graceful_close` (`Shutdown::Write` plus
+bounded 100 ms / 4 KiB drain after dropping `BufReader`) to avoid intermittent
+Windows `WSAECONNRESET 10054` resets on close and 503 busy responses.
+Native `--debug` supports multi-file
+programs with `(import "...")`, mapping DWARF/PDB lines and locals (including
+`try_let` locals) back to each source file via per-function escaped canonical
+paths and per-line `#line` tracking (`Compiler::debug_line`). On Linux, this is
+verified with `readelf --debug-dump=decodedline`, `readelf --debug-dump=info`,
+and `gdb -batch` across imported sources (`base.ax`, `math.ax`, and `main.ax`).
+The trusted word ABI is described in section 18. Native JSON uses a
+self-contained C implementation. The native database uses
 the JSON format of the runtime and its own lock file. Concurrent writes
 with other runtimes are not coordinated by this lock.
 When direct compilation does not cover the function, the command generates an executable
@@ -781,11 +1113,93 @@ identifies the backend. For composite returns, the result is emitted in JSON.
 command with exports `_start` and `memory`. The input function does not receive parameters
 and returns u64, i64 or bool. The converted value to i32 is passed to
 `proc_exit`. In addition to scalar operations, the command accepts strings,
-concatenation, Unicode length, u64 conversion, console, arguments
-and environment query. The backend uses limited linear memory to 16 MiB.
-Text files support `fs_read`, `fs_write`, `fs_exists` and `fs_delete`
-with paths relative to the first opened directory (descriptor 3). JSON, network
-and collections are not yet supported in WASI. The destination file must be new.
+concatenation, Unicode length, u64 conversion, console, arguments,
+environment query, immutable lists (including arbitrary-depth nested lists and
+maps in both SSA and AST fallback paths, backed by the bounded 16 MiB linear
+heap via `wasi_records.rs` `alloc_word`/`alloc_words`), and sorted immutable
+string-keyed maps `(map T)` (`map_new`, `map_set`, `map_get`, `map_has`,
+`map_del`, `map_keys`, and `map_len`). Supported list operations are `list_new`,
+`list_len`, `list_get`, `list_push`, `list_set`, `list_prepend`, `list_remove`,
+`list_concat`, `list_slice`, `list_reverse`, and `list_sort`. `list_sort`
+remains restricted to `str` and numeric scalars (`u64`, `i64`, `f32`, `f64`).
+`list_sort` uses an iterative in-place Heapsort; floating-point sorting uses
+total-order comparison matching Rust `f32::total_cmp`/`f64::total_cmp`
+(preserving `-0.0`, `+0.0`, `-Inf`, `+Inf`, and NaN payloads), and `(list str)`
+sorting compares UTF-8 bytes lexicographically matching Rust `str::cmp`.
+WASI SSA also supports `Option*`, `Result*`, `Tuple`, `TupleGet`, `try_let`,
+`match`, `Select`, `Cast` (WebAssembly saturating `I64TruncSatF{32,64}{U,S}`),
+`idiv` (wrapping `i64::MIN / -1`), and `mod` (trapping `b <= 0`). Each
+list value is represented as a packed `i64` descriptor `(len << 32) | ptr`, with
+an empty `list_new` represented as `0`. Each map value is represented as a
+packed `i64` descriptor `(len << 32) | ptr` (`0` for empty `map_new`) pointing
+to contiguous 16-byte `[key: i64, val: i64]` entries sorted ascending by
+UTF-8 key bytes. Updates use immutable copy-on-write semantics that preserve
+existing aliases. Bounds checks compare the full 64-bit unsigned index against
+the length before narrowing to 32 bits, `list_slice` uses non-clamping bounds
+traps, and `map_get` traps on missing or deleted keys. The backend uses linear
+memory limited to 16 MiB and emits predictable `unreachable` traps on bounds
+errors, missing map keys, invalid `mod` divisors, and heap OOM. Non-WASI WASM
+rejects all heap/composite types and `idiv`. Text files support `fs_read`,
+`fs_write`, `fs_exists` and `fs_delete` with paths relative to the first opened
+directory (descriptor 3). Nominal `struct` and `enum` are supported in WASI
+(both SSA via `lower_checked_function_with_context` and AST fallback, plus
+nested inside `list`/`map`/`option`/`result`/`tuple`; 0-field `StructNew` emits
+`0i64` with no allocation; `copy_with_word` handles `StructWith`). The AST
+fallback `Lower` also covers `option`, `result`, `tuple`, `tuple_get`,
+`select`, `cast`, `idiv`, `mod`, `try_let`, and `match` so they combine with
+`println`, `json_*`, and `fs_*`. All 25 pure JSON builtins (`json_obj`,
+`json_arr`, `json_null`, `json_from_*`, `json_parse`, `json_valid`,
+`json_stringify`, `json_type`, `json_as_*`, `json_get`, `json_set`, `json_del`,
+`json_has`, `json_push`, `json_at`, `json_len`, `json_keys`) plus `eq`/`ne` and
+`select` on `Type::Json` are implemented in `wasi_json.rs` using a tagged
+64-bit descriptor reusing `wasi_lists` and `wasi_maps` (strict RFC 8259 parser,
+depth ≤ 48, duplicate-key and trailing-garbage rejection, Unicode scalar
+`json_len`, surrogate pairs, and non-finite `f64` mapped to `null`). As a
+known numeric caveat, `wasi_json::stringify_f64` formats 15 significant decimal
+digits (not full Ryu/Dragonbox shortest-roundtrip), and `parse_number`
+accumulates up to 18 significant decimal digits in `f64` (~1 ULP boundary caveat
+on extreme subnormals or 17-digit values). Non-WASI WASM continues rejecting
+`Type::Named`, `Type::Json`, `DynTrait`, and `Void`. WASI supports `dyn Trait`
+via a `TableSection` (`funcref`), active `ElementSection`, and `call_indirect`
+with uniform trampolines appended after the WASI helpers (base shifted to
+`start_index + 66` once `wasi_records::clone_record()` occupies
+`start_index + 65`), covering all WASI
+concrete types (scalars, `str`, `list`, `map`, `struct`, `enum`, `json`, nested
+`dyn` inside structs, multi-method out-of-order impls, associated types, `void`
+trait methods via `do`/`let _ void`, `(list (dyn T))`, `(map (dyn T))`, and
+helper pass/return); helpers passing, storing, or returning `DynTrait` remain
+on SSA (`ValType::I64`). WASI also supports `Type::Ref` (`Ro|Rw` in
+`wasi_supported_type_inner`) on non-entry functions with `LocalEntry { index,
+abi, ty, is_cell }`, 5-boundary type-directed `emit_deep_clone`, `ref_ro`,
+`ref_rw`, `ref_field`, `ref_tuple_get`, `deref`, `deref_set`, `end_borrow`,
+generalized `move`, and `Stmt::Loop { inv: None, .. }` in `Lower::statements`;
+non-WASI WASM and WASI entry functions continue rejecting `Type::Ref`. WASI
+also supports deterministic LIFO `Drop` destructors (`drop_impls` collected
+from `module.impls`, per-function SSA gated via `fn_uses_drop(...)` instead of
+module-wide `drop_impls.is_empty()` so non-drop helpers in drop modules stay on
+SSA, WASI SSA supporting `Type::Scalar(S::Void)` return, void
+`Instruction::CallEffect` with `I::Drop` gated to prevent stack underflow, and
+`Terminator::ReturnVoid` iff `return_type == Void`,
+transitive `(drop_fn_idx, drop_fields_fn_idx)` helpers emitted after
+trampolines covering `Named` struct/enum including 0-field `Drop` structs,
+`Option`, `Result`, `Tuple`, `List` reverse 8B loop, and `Map` reverse 16B AoS
+loop at value offset 8, LIFO `drop_scopes` + `loop_scope_depths` across
+params/statements/`move`/`match`, and lazy `I::If` lowering for `select` with
+drop/`move` arms). Fixed-layout owners without their own `Drop` support independently moving fields and dropping the remaining fields. Moving fields out of a type with its own `Drop` remains rejected. Updating a destructible field drops the old field after evaluating the replacement. Pure cycles with supported WASI collections and references use depth-checking wrappers. Network operations are not yet supported in WASI. The
+destination file must be new.
+
+For project tooling, `axion-pkg` provides `init`, `tree`, `verify`,
+`AXION_PKG_CACHE`, duplicate type/trait checks, and distinct diagnostic codes
+(`E6002`/`E6003`/`E6004`). The language server `axion-lsp` indexes
+`affine_struct`, `affine_enum`, and `ref` types (tracking user type arguments
+in `list_new`, `map_new`, `cast`, `chan_new`, `none`, and >=3-arg
+`ok`/`err`/`box_new`/`cell_new` in `symbols.rs`) and provides hover for local
+params/`let`/`try_let` (displaying `Type::Ref`, `Type::Tuple`, `Type::DynTrait`,
+etc.), hover effects, built-in `Drop` trait and `impl <Trait>` footers on
+`Struct`/`Enum`, span-preserving top-level diagnostics (`e.function.is_empty()`)
+with `{function}: {message}` prefixes for peer/imported errors,
+`documentSymbol`, `workspace/symbol`, cross-file completion, and
+`axion.json`/`.axion-deps/` workspace awareness.
 
 ## 35. Data architecture
 
@@ -811,3 +1225,27 @@ The JSON parser rejects duplicate keys. The document
 [Data in AXION](https://github.com/build-source/axion/blob/main/docs/AXION_DATA.md) describes escapes, limits, migration,
 commands and measurements. MCP remains JSON-RPC. The crate axion-data offers
 `CompiledSchema` reusable and `CborSequenceReader` for RFC 8742 sequences.
+
+## Host execution controls
+
+The optional `AXION_CAPABILITIES` environment variable restricts host operations
+by category. Supported names are `files_read`, `files_write`, `environment`,
+`arguments`, `network`, `database`, `console`, `clock`, `process` and `ffi`. An empty
+value denies all categories. Invalid lists deny access. An unset variable
+preserves the trusted-program behavior. Process and FFI operations additionally
+require their existing host opt-ins. `AXION_NETWORK_ALLOW` optionally restricts
+resolved socket addresses to a comma-separated list of IPs or CIDRs.
+`AXION_FUEL` bounds instrumented execution steps. The Linux CLI provides
+`limit-run` for resource-limited child execution. These controls do not provide
+filesystem isolation. See `docs/ENGINEERING_CONTROLS.md` for backend limits.
+
+
+## Experimental programmatic tool calling
+
+The interpreter supports `(tool_call "qualified.name" args...)` when a host
+provides a matching catalog and binds a matching registry. Calls require
+`io` and return `(result T json)`. Tool schemas support scalar and compound
+values. Records are represented as tuples in lexicographic field order.
+Authorization is host-owned and denied by default. The verifier models external
+results as arbitrary values. Hybrid compilation and the WASM host ABI support
+restricted subsets. See [PTC](PTC.md) for their limits.

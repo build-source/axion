@@ -1,4 +1,33 @@
-# AXION v0.4.0
+# AXION v0.5.0-rc.1
+
+[Português (Brasil)](RELEASE_NOTES.pt-BR.md)
+
+Release candidate for Linux and Windows x86-64. Publication requires successful CI, signed packages and review of the public distribution.
+
+## Highlights
+
+- Expanded native compilation, SSA, contracts and numerical operations.
+- Opt-in OpenCL GPU execution for the documented subset of pure numerical functions.
+- Improvements to GC-free memory, interoperability and backend validation.
+- Installers verify signed manifests using an embedded public key.
+
+## Known limits
+
+Formal verification covers the documented subset. GPU execution requires a compatible OpenCL driver and transfer costs can make it slower than CPU. macOS remains outside this candidate's scope. Use operating-system isolation for untrusted code.
+
+## Beta history
+
+# AXION v0.5.0-beta.1
+
+> Beta prerelease (SemVer 2.0.0): validated on Linux x86_64 and Windows x86_64 (MinGW-w64) for beta/controlled use. `P1`–`P8` remain `parcial`; macOS and Windows `AX_JSON`/`AX_DB`/`AX_FFI` remain pending.
+
+## Changes in development
+
+- Expanded scalar SSA lowering, ownership checks and generic inference.
+- Extended GC-free native execution and package path validation.
+- The full Rust equivalence objective remains in development.
+
+## Version 0.4.0 history
 
 [Português (Brasil)](RELEASE_NOTES.pt-BR.md)
 

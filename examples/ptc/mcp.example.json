@@ -1,0 +1,23 @@
+{
+  "executable": "/absolute/path/to/axion-mcp",
+  "args": [],
+  "environment": {},
+  "server": {"name": "axion-mcp", "version": "0.5.0-beta.1"},
+  "timeout_ms": 5000,
+  "max_message_bytes": 1048576,
+  "bindings": [
+    {
+      "remote": "axion_ptc_echo",
+      "name": "mcp.echo",
+      "capabilities": ["test.echo"],
+      "max_input_bytes": 1024,
+      "max_output_bytes": 1024
+    }
+  ],
+  "policy": {
+    "tools": ["mcp.echo"],
+    "capabilities": ["test.echo"],
+    "max_calls": 1,
+    "max_elapsed_ms": 10000
+  }
+}

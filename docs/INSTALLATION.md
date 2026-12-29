@@ -15,10 +15,10 @@ export PATH="$HOME/.local/bin:$PATH"
 axion --version
 ~~~
 
-By default, the destination is ~/.local. For a specific version or destination
+By default, the destination is ~/.local. For a specific version (including prereleases, since `latest` targets stable releases) or destination
 
 ~~~bash
-bash axion-install.sh --version v0.4.0 --prefix "$HOME/.local"
+bash axion-install.sh --version v0.5.0-beta.1 --prefix "$HOME/.local"
 ~~~
 
 The installer does not modify the shell's initialization files. To maintain PATH in new sessions, add the export line to your shell's configuration file.
@@ -33,10 +33,10 @@ Invoke-WebRequest -UseBasicParsing -Uri https://raw.githubusercontent.com/build-
 axion --version
 ~~~
 
-To choose a version that has a Windows package or another destination
+To choose a version that has a Windows package (pass `-Version` explicitly for prereleases) or another destination
 
 ~~~powershell
-.\axion-install.ps1 -Version vX.Y.Z -Prefix "$env:LOCALAPPDATA\AXION"
+.\axion-install.ps1 -Version v0.5.0-beta.1 -Prefix "$env:LOCALAPPDATA\AXION"
 ~~~
 
 The default destination is %LOCALAPPDATA%\AXION. The installer adds the bin folder to the user's PATH and the current session. Open a new terminal if another application still does not recognize the command. If the local policy blocks scripts, consult the system administrator before changing the policy.
