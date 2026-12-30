@@ -1,3 +1,38 @@
+# AXION v0.6.0
+
+Linux and Windows x86-64. Local distribution preparation covers compatibility,
+security and recovery validation. Publication requires approval and official signing.
+
+## Highlights
+
+- New scalar list operations in WebAssembly core.
+- Formal verification of reads and writes in immutable u64, i64 and bool lists.
+- OpenCL bounded loops and control flow in the supported subset.
+- Aggregate input and audit limits for PTC tools.
+- Local migration, process recovery and HTTP service tests.
+
+## Known limits
+
+Formal verification covers the documented subset. GPU execution requires a
+compatible OpenCL driver and may be slower for small batches. macOS remains a
+future enhancement. Use operating-system isolation for untrusted code.
+
+# AXION v0.6.0-rc.1
+
+Release candidate for Linux and Windows x86-64. Local validation is in progress. This version has not been published.
+
+## Highlights
+
+- Scalar lists in WebAssembly core support update, removal, concatenation, slicing, reversal and prepend.
+- Formal verification tracks reads and writes for immutable u64, i64 and bool lists.
+- OpenCL GPU support includes bounded literal-count loops, break and continue in the supported subset.
+- PTC tools enforce aggregate input limits and bound audit names.
+- Local validation covers data compatibility, process recovery and HTTP service memory sampling.
+
+## Known limits
+
+GPU execution requires a compatible OpenCL driver. Initialization costs can outweigh gains for small batches. Formal verification covers the documented subset. Local security review does not replace an independent audit. Validate the real application and infrastructure, including backup restoration, before production. macOS remains a future enhancement.
+
 # AXION v0.5.0
 
 [Português (Brasil)](RELEASE_NOTES.pt-BR.md)

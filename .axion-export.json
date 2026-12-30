@@ -9,7 +9,7 @@
     "README.pt-BR.md": "b2506b04f3e7016d310200148ac90f7404370ee38ba228a825ffdcafef8c8150",
     "SECURITY.md": "7a708d064d8d2f8176681c4ff492e11a15b861cd0f8392b51f18a4e6dd801043",
     "SECURITY.pt-BR.md": "2deecc6521689d8541d41b1a519d838555d3ae2fc87e348f8adfd7fcc53afb99",
-    "VERSION": "a0ad50640139a524f86591157145bf1d4674ea9c065bfea21558f0f7b04430c8",
+    "VERSION": "97a5d6e540a6120d09c39ddb667e0e8e2bac7fcc2ffef813b82e08fd60365bce",
     "benchmarks/README.md": "2c4366f73ab9895443287103373d418f185789a08211dddad16a633acd0e16b3",
     "benchmarks/README.pt-BR.md": "72dd62bcfdaecac8bd82227c8e7ac3a5b01badc6f03a4213f642187cf3d74d31",
     "benchmarks/run.sh": "8ca29dee4a13adc7489a49930c13a1628ddbf9d0100623adc7916695d4674c9d",
@@ -29,8 +29,8 @@
     "docs/PRODUCTION.pt-BR.md": "d36943bb039d327563d56e59e81c1037d4347236e0536f67b9182adb9b218fbe",
     "docs/QUALITY.md": "f2a0e19296aa5f285e4fc0dd5ebebe0d7047935faff893bf86a8f0a849c57127",
     "docs/QUALITY.pt-BR.md": "6e94ca134e774da5279a23d225a9811730adbfe10e32590e590f5add69fc306d",
-    "docs/RELEASE_NOTES.md": "27d35a0301b4660e208c8c91548f1c27aa8dd29eaf6d6fc7d6081a39baf27e90",
-    "docs/RELEASE_NOTES.pt-BR.md": "07fcc7d343174b6e52ced4e2a492f2f277c23eeffb77901c2603d413aa58e55a",
+    "docs/RELEASE_NOTES.md": "248ebe68bff50cf75a97de886c48be32854590b2abe91aecddc8a65aa338f4af",
+    "docs/RELEASE_NOTES.pt-BR.md": "fb23a65f0b2cd0681cf5d78629bed2e7048c8065afb48e4502468600d5caa842",
     "docs/RELEASE_NOTES_0_3_0.md": "aa5bbd8466b52b8cb89bde7363f329c7fef4429d54dc829e01f4c92de3b687df",
     "docs/RELEASE_NOTES_0_3_0.pt-BR.md": "1fe98b29acf8a54f7e66b7964300c2448a0f490f71a1dc1950aa73e0d2101437",
     "editors/vscode/.gitignore": "4f296e333025f1040eb74fc2b58a06828d8ccdf082971baf997ff29f8e0f835f",
@@ -107,5 +107,5 @@
     "tests/axion_app/data_formats.ax": "030249bd43b33f4d334b27fb1480a4fbafc0a86662e5c5e831fd79e0c36bb124",
     "tests/axion_app/language_features.ax": "480bcbb26e54405351605631e91cc30188e9aebfe3776890fade02081ac08051"
   },
-  "version": "0.5.0"
+  "version": "0.6.0"
 }

@@ -1,3 +1,39 @@
+# AXION v0.6.0
+
+Versão para Linux e Windows x86-64. A preparação local da distribuição inclui
+validação de compatibilidade, segurança e recuperação. A publicação exige
+aprovação e assinatura oficial.
+
+## Destaques
+
+- WebAssembly core com novas operações de listas escalares.
+- Verificação formal de leituras e escritas em listas imutáveis de u64, i64 e bool.
+- GPU OpenCL com laços limitados e controle de fluxo no subconjunto suportado.
+- Limites agregados de entrada e auditoria para ferramentas PTC.
+- Testes locais de migração, recuperação de processos e serviços HTTP.
+
+## Limites conhecidos
+
+A verificação formal cobre o subconjunto documentado. A GPU exige driver OpenCL
+compatível e pode ser mais lenta em lotes pequenos. macOS permanece uma evolução
+futura. Use isolamento do sistema operacional para código não confiável.
+
+# AXION v0.6.0-rc.1
+
+Candidata para Linux e Windows x86-64. A versão está em validação local e ainda não foi publicada.
+
+## Destaques
+
+- Listas escalares no WebAssembly core com operações de atualização, remoção, concatenação, fatia, reversão e inserção no início.
+- Verificação formal de leituras e escritas em listas imutáveis de u64, i64 e bool.
+- GPU OpenCL com laços de contagem literal limitados, break e continue no subconjunto suportado.
+- Limites agregados de entrada e de registros de auditoria para ferramentas PTC.
+- Validação local de compatibilidade de dados, testes de recuperação de processos e medição de memória do serviço HTTP.
+
+## Limites conhecidos
+
+A GPU exige driver OpenCL compatível e o custo de inicialização pode superar o ganho em lotes pequenos. A verificação formal cobre o subconjunto documentado. A revisão local de segurança não substitui auditoria independente. Antes de produção, valide a aplicação e a infraestrutura reais, incluindo restauração de backup. macOS permanece uma evolução futura.
+
 # AXION v0.5.0
 
 [English](RELEASE_NOTES.md)
