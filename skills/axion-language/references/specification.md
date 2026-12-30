@@ -84,6 +84,8 @@ The expression grammar is structural. The arity and types of the operators are v
 
 No more than 64 parentheses can be open at the same time. Exceeding this limit generates `E1013`. A more deeply nested expression should be split with `let`, as in the ANF form.
 
+Decimal integers from 0 through 18446744073709551615 are accepted. Values above the signed 64-bit maximum have type `u64` and require an explicit cast to convert to another integer type. Negative literals must fit in `i64`. Out-of-range literals produce E0003.
+
 String literals use double quotes and accept escapes `\"`, `\\`, `\n`, `\r`, `\t`, and `\0`. The wildcard variable `_` can be repeated in `(let _ void <expr>)` without entering the scope.
 
 ## 3. Security Rules and Effects
@@ -140,7 +142,7 @@ The precondition must accept at least one combination of arguments that also sat
 
 Preconditions are hypotheses of the proof. Preservation considers an arbitrary state that satisfies the invariant and the guard. An induction counterexample may represent an unreachable state. After the loop, the invariant and the negation of the guard are used in the subsequent obligations.
 
-The `QF_BV` mode uses 64-bit bitvectors. The `QF_LIA` mode uses bounded integers and modular reduction operations to represent the same arithmetic. Multiplication in `QF_LIA` requires a literal operand. `mod` requires a positive literal divisor and uses signed remainder for `i64`.
+The `QF_BV` mode uses 64-bit bitvectors. The `QF_LIA` mode uses bounded integers and modular reduction operations to represent the same arithmetic. Multiplication in `QF_LIA` requires a literal operand. `mod` requires a positive divisor and uses signed remainder for `i64`. Dynamic divisors are checked at runtime. Both verification modes and contracts accept dynamic divisors when positivity can be proved under the applicable guards. QF_LIA uses finite cases for small ranges or a fixed-width binary remainder encoding with linear operations. Complex proofs may reach the solver timeout and fail verification.
 
 The verifier derives from the structure of the loop that the index is greater than or equal to the start. For literal steps, it also derives that the distance to the start is a multiple of the step. In `QF_BV`, this second fact is used only when the step is a power of two. The invariant is optional.
 
@@ -284,7 +286,7 @@ Terms can read slices, call pure functions and use other variables. They cannot 
 ### Scalar arithmetic and floating-point operations
 
 - `(idiv a b)` calculates the integer division for `u64` or `i64`.
-- `(mod a lit)` calculates the integer remainder with a positive literal divisor (`u64` or `i64`).
+- `(mod a b)` calculates the integer remainder with a positive divisor (`u64` or `i64`).
 - `(fma a b c)` calculates `a * b + c` with a single rounding.
 - `(div a b)` calculates the floating-point quotient.
 - `(sqrt a)` calculates the square root.
@@ -374,7 +376,7 @@ Elements of `list` and `map` cannot be `void`, pointers, slices or arrays.
 ### 11.4 Pure Builtins (do not require `(io)`)
 | Category | Signatures |
 | :--- | :--- |
-| Mathematics and comparison | `add`, `sub`, `mul`, `idiv(a,b)->u64\|i64`, `mod(a,lit)->u64\|i64`, `eq`, `ne`, `lt`, `le`, `gt`, `ge`, `and`, `or`, `not`, `select(c,a,b)`, `min`, `max`, `abs`, `cast(ty,x)`, `fma`, `div`, `sqrt` |
+| Mathematics and comparison | `add`, `sub`, `mul`, `idiv(a,b)->u64\|i64`, `mod(a,b)->u64\|i64`, `eq`, `ne`, `lt`, `le`, `gt`, `ge`, `and`, `or`, `not`, `select(c,a,b)`, `min`, `max`, `abs`, `cast(ty,x)`, `fma`, `div`, `sqrt` |
 | Strings | `str_len(s)->u64`, `str_concat(a,b,...)->str`, `str_eq(a,b)->bool`, `str_contains(a,b)->bool`, `str_starts_with(a,b)->bool`, `str_ends_with(a,b)->bool`, `str_trim(s)->str`, `str_lower(s)->str`, `str_upper(s)->str`, `str_slice(s,start,end)->str`, `str_replace(s,from,to)->str`, `str_split(s,sep)->(list str)`, `str_from_u64(x)->str`, `str_from_i64(x)->str`, `str_from_f64(x)->str`, `str_from_bool(x)->str`, `str_to_u64(s)->u64`, `str_to_i64(s)->i64`, `str_to_f64(s)->f64`, `str_is_u64(s)->bool`, `str_is_i64(s)->bool` |
 | JSON | `json_obj()->json`, `json_arr()->json`, `json_null()->json`, `json_from_str(s)->json`, `json_from_u64(x)->json`, `json_from_i64(x)->json`, `json_from_f64(x)->json`, `json_from_bool(x)->json`, `json_parse(s)->json`, `json_valid(s)->bool`, `json_stringify(j)->str`, `json_type(j)->str`, `json_as_str(j)->str`, `json_get(j,k)->json`, `json_del(j,k)->json`, `json_set(j,k,v)->json`, `json_has(j,k)->bool`, `json_push(j,v)->json`, `json_at(j,i)->json`, `json_len(j)->u64`, `json_as_u64(j)->u64`, `json_as_i64(j)->i64`, `json_as_f64(j)->f64`, `json_as_bool(j)->bool`, `json_keys(j)->(list str)` |
 | Builders HTTP | `http_json(status:u64, body:json)->json`, `http_text(status:u64, body:str)->json`, `http_status(status:u64)->json` |
@@ -580,8 +582,10 @@ implicitly copied or stored in collections.
 Discarding an unawaited task handle remains valid: when releasing the last
 handle, the runtime requests cancellation and waits for the thread. `Future`,
 `Channel`, `Cell`, and `AtomicU64` remain unchanged. External
-blocking operations can delay completion. Tasks are not available
-with shared fuel limit. Futures with `await` use the Tokio executor
+blocking operations can delay completion. Tasks and futures share the
+invocation's fuel budget when limits are enabled. Fuel-limited tasks have
+a concurrency limit of 64. Waiting on an empty channel and asynchronous
+delays consume budget in 20 ms intervals. Futures with `await` use the Tokio executor
 as per section 32. `parallel_map` uses a reusable pool for pure work.
 
 `(cell_new value)` creates a shared cell of type `(cell T)`.
@@ -918,6 +922,8 @@ counted as ignored. The execution has a fuel limit per case.
 Mutation fuzzing covers lexer, parser, typechecker and hash, with seed
 reproducible. It still does not use code coverage to guide mutations.
 
+The `stdlib/src/math.ax` helpers `std_checked_{add,sub,mul,div}_{u64,i64}` return `(result T str)`. They report overflow and division by zero before performing the operation. Signed division also rejects the minimum integer divided by -1. Ordinary integer arithmetic retains its wrapping behavior.
+
 ## 29. Linear algebra of the standard library
 
 `stdlib/src/linalg.ax` offers scalar product, sum and scaling of vectors,
@@ -986,8 +992,8 @@ Futures are reusable. Each wait repeats the execution and its effects.
 Functions with `await` in the body can suspend in expressions, conditions and
 loops. Synchronous operations continue executing in
 blocking threads. Fully synchronous calls have a limit of 16
-async executions at the same time. The wait is not available with
-shared fuel. Contracts, limits and reduction steps require
+async executions at the same time. Awaiting with fuel consumes the same
+budget as the caller. Contracts, limits and reduction steps require
 pure expressions. Suspended expressions whose type cannot be inferred
 still return E5045.
 
@@ -1139,7 +1145,7 @@ the length before narrowing to 32 bits, `list_slice` uses non-clamping bounds
 traps, and `map_get` traps on missing or deleted keys. The backend uses linear
 memory limited to 16 MiB and emits predictable `unreachable` traps on bounds
 errors, missing map keys, invalid `mod` divisors, and heap OOM. Non-WASI WASM
-rejects all heap/composite types and `idiv`. Text files support `fs_read`,
+rejects heap/composite types. Scalar integer division, remainder and numeric casts are supported. Text files support `fs_read`,
 `fs_write`, `fs_exists` and `fs_delete` with paths relative to the first opened
 directory (descriptor 3). Nominal `struct` and `enum` are supported in WASI
 (both SSA via `lower_checked_function_with_context` and AST fallback, plus
@@ -1185,7 +1191,7 @@ trampolines covering `Named` struct/enum including 0-field `Drop` structs,
 `Option`, `Result`, `Tuple`, `List` reverse 8B loop, and `Map` reverse 16B AoS
 loop at value offset 8, LIFO `drop_scopes` + `loop_scope_depths` across
 params/statements/`move`/`match`, and lazy `I::If` lowering for `select` with
-drop/`move` arms). Fixed-layout owners without their own `Drop` support independently moving fields and dropping the remaining fields. Moving fields out of a type with its own `Drop` remains rejected. Updating a destructible field drops the old field after evaluating the replacement. Pure cycles with supported WASI collections and references use depth-checking wrappers. Network operations are not yet supported in WASI. The
+drop/`move` arms). Fixed-layout owners without their own `Drop` support independently moving fields and dropping the remaining fields. Moving fields out of a type with its own `Drop` remains rejected. Updating a destructible field drops the old field after evaluating the replacement. Pure cycles with supported WASI collections and references use depth-checking wrappers. Standard WASI compilation does not grant network access. The explicit `axion wasm-net <file.ax> <function> <output.wasm>` target produces an experimental reactor importing one operation from `axion_net_v1`. It accepts a pure prefix followed by a terminal TCP connect, send, receive, UDP bind, send, receive, local address or close operation, without a postcondition. Strings and byte lists use host-owned handles and the return value is a host-owned result handle. The embedder must provide the matching imports and trap on protocol errors. Reference hosts and a loopback example are in `crates/axion-wasm/examples`. Hosts require an explicit numeric endpoint allowlist, with limits of 16 sockets, 64 calls, 128 value handles and 64 KiB per byte list. Socket operations time out after five seconds. UDP receive returns a result containing the peer address and byte list. Local address lookup returns the bound address without granting permission to use it as a destination. UDP bind, destinations and received peers require explicit allowlist entries. DNS and listeners are outside this ABI. The embedder must also limit guest execution. The
 destination file must be new.
 
 For project tooling, `axion-pkg` provides `init`, `tree`, `verify`,
@@ -1249,3 +1255,8 @@ values. Records are represented as tuples in lexicographic field order.
 Authorization is host-owned and denied by default. The verifier models external
 results as arbitrary values. Hybrid compilation and the WASM host ABI support
 restricted subsets. See [PTC](PTC.md) for their limits.
+
+The opt-in core targets `wasm-strings` and `wasm-lists` expose separate import-free ABIs for pure string and scalar-list functions. Their memory limits, supported operations and host requirements are documented in `docs/WASM_CORE_STRINGS.pt-BR.md` and `docs/WASM_CORE_LISTS.pt-BR.md`.
+
+
+The opt-in `axion wasm-net-session` target supports stateful TCP/UDP calls, TCP listeners with explicit incoming IP permissions, host-provided DNS records, result matching, loops and supported contracts. It imports `axion_net_v2`. The session ABI and limits are documented in `docs/WASM_NETWORK_SESSIONS.pt-BR.md`. Core string and scalar-list targets also check supported preconditions and postconditions at runtime.

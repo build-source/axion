@@ -7,3 +7,67 @@
   (body (return (mul x x))))
 (fn std_square_f64 (params (x f64)) (eff (pure)) (ret f64)
   (body (return (mul x x))))
+
+; Checked integer arithmetic returns an error before any overflow.
+(fn std_checked_add_u64 (params (a u64) (b u64)) (eff (pure)) (ret (result u64 str))
+  (body
+    (let max u64 (sub 0 1))
+    (if (gt b (sub max a)) (then (return (err "u64 addition overflow"))))
+    (return (ok (add a b)))))
+
+(fn std_checked_sub_u64 (params (a u64) (b u64)) (eff (pure)) (ret (result u64 str))
+  (body
+    (if (lt a b) (then (return (err "u64 subtraction overflow"))))
+    (return (ok (sub a b)))))
+
+(fn std_checked_mul_u64 (params (a u64) (b u64)) (eff (pure)) (ret (result u64 str))
+  (body
+    (let max u64 (sub 0 1))
+    (if (eq b 0) (then (return (ok 0))))
+    (if (gt a (idiv max b)) (then (return (err "u64 multiplication overflow"))))
+    (return (ok (mul a b)))))
+
+(fn std_checked_div_u64 (params (a u64) (b u64)) (eff (pure)) (ret (result u64 str))
+  (body
+    (if (eq b 0) (then (return (err "u64 division by zero"))))
+    (return (ok (idiv a b)))))
+
+(fn std_checked_add_i64 (params (a i64) (b i64)) (eff (pure)) (ret (result i64 str))
+  (body
+    (let max i64 9223372036854775807)
+    (let min i64 (sub -9223372036854775807 1))
+    (if (and (gt b 0) (gt a (sub max b))) (then (return (err "i64 addition overflow"))))
+    (if (and (lt b 0) (lt a (sub min b))) (then (return (err "i64 addition overflow"))))
+    (return (ok (add a b)))))
+
+(fn std_checked_sub_i64 (params (a i64) (b i64)) (eff (pure)) (ret (result i64 str))
+  (body
+    (let max i64 9223372036854775807)
+    (let min i64 (sub -9223372036854775807 1))
+    (if (and (gt b 0) (lt a (add min b))) (then (return (err "i64 subtraction overflow"))))
+    (if (and (lt b 0) (gt a (add max b))) (then (return (err "i64 subtraction overflow"))))
+    (return (ok (sub a b)))))
+
+(fn std_checked_mul_i64 (params (a i64) (b i64)) (eff (pure)) (ret (result i64 str))
+  (body
+    (let max i64 9223372036854775807)
+    (let min i64 (sub -9223372036854775807 1))
+    (if (or (eq a 0) (eq b 0)) (then (return (ok 0))))
+    (if (gt a 0) (then
+      (if (gt b 0) (then
+        (if (gt a (idiv max b)) (then (return (err "i64 multiplication overflow"))))))
+      (if (lt b 0) (then
+        (if (lt b (idiv min a)) (then (return (err "i64 multiplication overflow"))))))))
+    (if (lt a 0) (then
+      (if (gt b 0) (then
+        (if (lt a (idiv min b)) (then (return (err "i64 multiplication overflow"))))))
+      (if (lt b 0) (then
+        (if (lt a (idiv max b)) (then (return (err "i64 multiplication overflow"))))))))
+    (return (ok (mul a b)))))
+
+(fn std_checked_div_i64 (params (a i64) (b i64)) (eff (pure)) (ret (result i64 str))
+  (body
+    (let min i64 (sub -9223372036854775807 1))
+    (if (eq b 0) (then (return (err "i64 division by zero"))))
+    (if (and (eq a min) (eq b -1)) (then (return (err "i64 division overflow"))))
+    (return (ok (idiv a b)))))
